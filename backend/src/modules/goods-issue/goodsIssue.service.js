@@ -9,6 +9,15 @@ function toNumber(value) {
   return Number(value);
 }
 
+function mapLotAllocation(allocation) {
+  return {
+    inventoryLotId: allocation.inventoryLotId,
+    lotCode: allocation.lotCode,
+    expiryDate: allocation.expiryDate,
+    quantity: toNumber(allocation.quantity),
+  };
+}
+
 function mapItem(item) {
   return {
     id: item.id,
@@ -17,6 +26,19 @@ function mapItem(item) {
     quantity: toNumber(item.quantity),
     unitPrice: toNumber(item.unitPrice),
     note: item.note,
+    lotAllocations: item.lotAllocations
+      ? item.lotAllocations.map((row) => ({
+          id: row.id,
+          ...mapLotAllocation(row),
+          inventoryLot: row.inventoryLot
+            ? {
+                id: row.inventoryLot.id,
+                lotCode: row.inventoryLot.lotCode,
+                expiryDate: row.inventoryLot.expiryDate,
+              }
+            : undefined,
+        }))
+      : undefined,
   };
 }
 
@@ -129,6 +151,30 @@ async function validateReferences({ warehouseId, customerId, items }) {
   return normalizedItems;
 }
 
+async function buildFefoPreview(issue, tx = prisma) {
+  const previewItems = [];
+
+  for (const item of issue.items) {
+    const result = await inventoryRepository.previewFefoAllocation(
+      issue.warehouseId,
+      item.productId,
+      item.quantity,
+      tx
+    );
+
+    previewItems.push({
+      productId: item.productId,
+      product: item.product,
+      requestedQty: toNumber(item.quantity),
+      availableQty: result.available,
+      canFulfill: result.ok,
+      allocations: result.allocations.map(mapLotAllocation),
+    });
+  }
+
+  return previewItems;
+}
+
 export const goodsIssueService = {
   async list(query) {
     const { page, limit, skip, sortBy, sortOrder } = parsePagination(query, 'createdAt');
@@ -156,6 +202,25 @@ export const goodsIssueService = {
       throw new ApiError(HttpStatus.NOT_FOUND, 'Không tìm thấy phiếu xuất');
     }
     return mapIssue(issue);
+  },
+
+  async previewFefo(id) {
+    const issue = await goodsIssueRepository.findById(id);
+    if (!issue) {
+      throw new ApiError(HttpStatus.NOT_FOUND, 'Không tìm thấy phiếu xuất');
+    }
+    if (issue.status !== 'DRAFT') {
+      throw new ApiError(HttpStatus.CONFLICT, 'Chỉ xem preview FEFO với phiếu Nháp');
+    }
+
+    const items = await buildFefoPreview(issue);
+    return {
+      issueId: issue.id,
+      code: issue.code,
+      warehouseId: issue.warehouseId,
+      items,
+      canConfirm: items.every((item) => item.canFulfill),
+    };
   },
 
   async create(payload, userId) {
@@ -211,7 +276,7 @@ export const goodsIssueService = {
           throw new ApiError(HttpStatus.BAD_REQUEST, `Sản phẩm ${item.product.code} đã ngừng hoạt động`);
         }
 
-        const result = await inventoryRepository.decreaseStock(
+        const result = await inventoryRepository.decreaseLotFefo(
           issue.warehouseId,
           item.productId,
           item.quantity,
@@ -223,6 +288,16 @@ export const goodsIssueService = {
             HttpStatus.CONFLICT,
             `Không đủ tồn kho cho sản phẩm ${item.product.code}. Hiện có: ${result.available}`
           );
+        }
+
+        if (result.allocations.length > 0) {
+          await tx.goodsIssueItemLot.createMany({
+            data: result.allocations.map((allocation) => ({
+              goodsIssueItemId: item.id,
+              inventoryLotId: allocation.inventoryLotId,
+              quantity: allocation.quantity,
+            })),
+          });
         }
       }
 

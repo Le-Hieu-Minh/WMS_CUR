@@ -2,7 +2,7 @@
 
 ## Overview
 
-Schema PostgreSQL của WMS (Prisma). **19 tables · 29 FK · 4 enums**.
+Schema PostgreSQL của WMS (Prisma). **21 tables · 33 FK · 4 enums**.
 
 > Source of truth: `backend/prisma/schema.prisma`  
 > DrawDB: [`wms-database.drawdb.json`](./wms-database.drawdb.json)
@@ -48,6 +48,8 @@ erDiagram
 
     warehouses ||--o{ inventories : "warehouse_id"
     products ||--o{ inventories : "product_id"
+    warehouses ||--o{ inventory_lots : "warehouse_id"
+    products ||--o{ inventory_lots : "product_id"
 
     warehouses ||--o{ goods_receipts : "warehouse_id"
     suppliers ||--o{ goods_receipts : "supplier_id"
@@ -60,6 +62,8 @@ erDiagram
     users ||--o{ goods_issues : "created_by / confirmed_by"
     goods_issues ||--o{ goods_issue_items : "CASCADE"
     products ||--o{ goods_issue_items : "product_id"
+    goods_issue_items ||--o{ goods_issue_item_lots : "CASCADE"
+    inventory_lots ||--o{ goods_issue_item_lots : "inventory_lot_id"
 
     warehouses ||--o{ stock_takes : "warehouse_id"
     users ||--o{ stock_takes : "created_by / confirmed_by"
@@ -142,6 +146,8 @@ erDiagram
         decimal price
         decimal cost_price
         int min_stock
+        boolean track_expiry
+        int expiry_alert_days
         string image_url
         EntityStatus status
         timestamptz created_at
@@ -185,6 +191,18 @@ erDiagram
         timestamptz updated_at
     }
 
+    inventory_lots {
+        uuid id PK
+        uuid warehouse_id FK
+        uuid product_id FK
+        string lot_code
+        date expiry_date
+        decimal quantity
+        timestamptz received_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
     goods_receipts {
         uuid id PK
         string code UK
@@ -204,6 +222,8 @@ erDiagram
         uuid id PK
         uuid goods_receipt_id FK
         uuid product_id FK
+        string lot_code
+        date expiry_date
         decimal quantity
         decimal unit_cost
         string note
@@ -237,6 +257,14 @@ erDiagram
         timestamptz updated_at
     }
 
+    goods_issue_item_lots {
+        uuid id PK
+        uuid goods_issue_item_id FK
+        uuid inventory_lot_id FK
+        decimal quantity
+        timestamptz created_at
+    }
+
     stock_takes {
         uuid id PK
         string code UK
@@ -255,6 +283,8 @@ erDiagram
         uuid id PK
         uuid stock_take_id FK
         uuid product_id FK
+        string lot_code
+        date expiry_date
         decimal system_qty
         decimal counted_qty
         string note
@@ -281,6 +311,8 @@ erDiagram
         uuid id PK
         uuid stock_adjustment_id FK
         uuid product_id FK
+        string lot_code
+        date expiry_date
         AdjustmentType type
         decimal quantity
         string note
@@ -308,7 +340,8 @@ erDiagram
 
 | ID | Rule |
 |----|------|
-| BR-DB01 | `inventories` unique `(warehouse_id, product_id)` — một dòng tồn / cặp kho–SP |
+| BR-DB01 | `inventories` unique `(warehouse_id, product_id)` — tồn tổng / cặp kho–SP |
+| BR-DB01b | `inventory_lots` unique `(warehouse_id, product_id, lot_code)` — tồn theo lô/HSD |
 | BR-DB02 | Header chứng từ `DRAFT` → `CONFIRMED` → `CANCELLED`; chỉ confirm mới đổi tồn |
 | BR-DB03 | Xóa header chứng từ cascade xóa items |
 | BR-DB04 | Xóa warehouse/product bị chặn nếu còn inventory / chứng từ (FK Restrict) |
@@ -330,9 +363,11 @@ erDiagram
 | Master | `products` | Sản phẩm |
 | Master | `suppliers` | Nhà cung cấp |
 | Master | `customers` | Khách hàng |
-| Inventory | `inventories` | Tồn kho |
-| Document | `goods_receipts` / `_items` | Phiếu nhập |
+| Inventory | `inventories` | Tồn kho tổng hợp (aggregate) |
+| Inventory | `inventory_lots` | Tồn theo lô + ngày HSD |
+| Document | `goods_receipts` / `_items` | Phiếu nhập (có `lot_code`, `expiry_date`) |
 | Document | `goods_issues` / `_items` | Phiếu xuất |
+| Document | `goods_issue_item_lots` | Phân bổ lô FEFO khi confirm xuất |
 | Document | `stock_takes` / `_items` | Phiếu kiểm kê |
 | Document | `stock_adjustments` / `_items` | Phiếu điều chỉnh |
 | Audit | `audit_logs` | Nhật ký thao tác |
@@ -354,6 +389,8 @@ Hầu hết bảng dùng `uuid` PK (`id`).
 | `role_permissions` | `permission_id` | `permissions.id` | Cascade |
 | `inventories` | `warehouse_id` | `warehouses.id` | Restrict |
 | `inventories` | `product_id` | `products.id` | Restrict |
+| `inventory_lots` | `warehouse_id` | `warehouses.id` | Restrict |
+| `inventory_lots` | `product_id` | `products.id` | Restrict |
 | `goods_receipts` | `warehouse_id` | `warehouses.id` | Restrict |
 | `goods_receipts` | `supplier_id` | `suppliers.id` | Restrict |
 | `goods_receipts` | `created_by_id` | `users.id` | Restrict |
@@ -366,6 +403,8 @@ Hầu hết bảng dùng `uuid` PK (`id`).
 | `goods_issues` | `confirmed_by_id` | `users.id` | Restrict |
 | `goods_issue_items` | `goods_issue_id` | `goods_issues.id` | Cascade |
 | `goods_issue_items` | `product_id` | `products.id` | Restrict |
+| `goods_issue_item_lots` | `goods_issue_item_id` | `goods_issue_items.id` | Cascade |
+| `goods_issue_item_lots` | `inventory_lot_id` | `inventory_lots.id` | Restrict |
 | `stock_takes` | `warehouse_id` | `warehouses.id` | Restrict |
 | `stock_takes` | `created_by_id` | `users.id` | Restrict |
 | `stock_takes` | `confirmed_by_id` | `users.id` | Restrict |
@@ -392,8 +431,9 @@ Hầu hết bảng dùng `uuid` PK (`id`).
 | Table | Columns |
 |-------|---------|
 | `inventories` | `(warehouse_id, product_id)` |
-| `stock_take_items` | `(stock_take_id, product_id)` |
-| `stock_adjustment_items` | `(stock_adjustment_id, product_id)` |
+| `inventory_lots` | `(warehouse_id, product_id, lot_code)` |
+| `stock_take_items` | `(stock_take_id, product_id, lot_code)` |
+| `stock_adjustment_items` | `(stock_adjustment_id, product_id, lot_code)` |
 | `role_permissions` | composite PK `(role_id, permission_id)` |
 
 ### Indexes (logic)
@@ -441,13 +481,33 @@ Ràng buộc cứng tại DB:
 | wh-uuid-1 | prod-uuid-A | 100 |
 | wh-uuid-1 | prod-uuid-B | 0 |
 
+### Sample — tồn kho theo lô
+
+| warehouse_id | product_id | lot_code | expiry_date | quantity |
+|--------------|------------|----------|-------------|----------|
+| wh-uuid-1 | prod-milk | LOT-MILK-001 | 2026-02-28 | 100 |
+| wh-uuid-1 | prod-milk | LOT-MILK-002 | 2026-03-15 | 80 |
+
 ### Sample — confirm nhập kho
 
 1. `goods_receipts.status = DRAFT`  
 2. Confirm → `CONFIRMED` + `confirmed_by_id` / `confirmed_at`  
-3. Tăng `inventories.quantity` theo từng item  
+3. Tăng `inventory_lots.quantity` theo từng item (và sync `inventories.quantity`)
+
+### Sample — confirm xuất kho (FEFO)
+
+1. `goods_issues.status = DRAFT`  
+2. Confirm → trừ `inventory_lots` theo HSD sớm nhất (FEFO)  
+3. Ghi `goods_issue_item_lots` phản ánh lô đã xuất  
 
 ## Design Decisions
+
+```text
+Decision: Bảng inventory_lots (warehouse × product × lot_code) + inventories aggregate.
+Reason: Hỗ trợ HSD/FEFO mà vẫn giữ query tồn tổng nhanh.
+Advantages: Dashboard/Report dùng inventories; chi tiết lô cho xuất kho và cảnh báo HSD.
+Trade-offs: Confirm phải sync cả lô và tổng; phức tạp hơn MVP ban đầu.
+```
 
 ```text
 Decision: Một bảng inventories (warehouse × product) thay vì ledger thuần.
@@ -467,6 +527,7 @@ Trade-offs: Cần rule chặt khi chỉnh sửa sau confirm.
 
 - Chi tiết cột từng module: `docs/modules/{module}/database.md`.
 - Không đồng bộ tay file này với code — ưu tiên `schema.prisma` nếu lệch.
+- DrawDB: import [`wms-database.drawdb.json`](./wms-database.drawdb.json) hoặc chạy `node scripts/generate-drawdb.js` sau khi đổi schema.
 
 ## Checklist
 

@@ -89,7 +89,7 @@ Rủi ro kế hoạch:
 | 3 | [Inventory](./modules/inventory/README.md) | ✅ | ✅ | ✅ | ✅ |
 | 4 | [Dashboard](./modules/dashboard/README.md) | ✅ | ✅ | ✅ | ✅ |
 
-### Sprint 3 – Control & Reporting ✅ Code (chưa Deploy)
+### Sprint 3 – Control & Reporting ✅ Code-ready (Deploy: xem deploy.md)
 
 Tổng quan: [sprint-3/README.md](./sprint-3/README.md)
 
@@ -99,7 +99,7 @@ Tổng quan: [sprint-3/README.md](./sprint-3/README.md)
 | 2 | [Stock Adjustment](./modules/stock-adjustment/README.md) | ✅ | ✅ | ✅ | ✅ |
 | 3 | [Audit Log](./modules/audit-log/README.md) | ✅ | ✅ | ✅ | ✅ |
 | 4 | [Report](./modules/report/README.md) | ✅ | ✅ | ✅ | ✅ |
-| 5 | [Docs / Test / Deploy](./sprint-3/deploy.md) | ✅ | ⏳ | ⏳ | ✅ |
+| 5 | [Docs / Test / Deploy](./sprint-3/deploy.md) | ✅ | ✅ | ✅ | ✅ |
 
 Thứ tự code khuyến nghị: Stock Take → Stock Adjustment → Audit Log → Report → Deploy (để sau).
 

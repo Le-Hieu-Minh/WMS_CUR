@@ -159,6 +159,20 @@ export default function DashboardPage() {
           description="Đã xác nhận"
           loading={loading}
         />
+        <StatCard
+          title="Lô sắp hết hạn"
+          value={summary?.nearExpiryLots}
+          icon={AlertTriangle}
+          description="Theo cấu hình SP"
+          loading={loading}
+        />
+        <StatCard
+          title="Lô đã hết hạn"
+          value={summary?.expiredLots}
+          icon={AlertTriangle}
+          description="Cần xử lý"
+          loading={loading}
+        />
       </div>
 
       <Card>

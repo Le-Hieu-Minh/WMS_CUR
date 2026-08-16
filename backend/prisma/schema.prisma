@@ -120,6 +120,7 @@ model Warehouse {
   description   String?
   status        EntityStatus   @default(ACTIVE)
   inventories   Inventory[]
+  inventoryLots InventoryLot[]
   goodsReceipts GoodsReceipt[]
   goodsIssues       GoodsIssue[]
   stockTakes        StockTake[]
@@ -141,9 +142,12 @@ model Product {
   price              Decimal            @default(0) @db.Decimal(15, 2)
   costPrice          Decimal            @default(0) @map("cost_price") @db.Decimal(15, 2)
   minStock           Int                @default(0) @map("min_stock")
+  trackExpiry        Boolean            @default(false) @map("track_expiry")
+  expiryAlertDays    Int                @default(30) @map("expiry_alert_days")
   imageUrl           String?            @map("image_url")
   status             EntityStatus       @default(ACTIVE)
   inventories        Inventory[]
+  inventoryLots      InventoryLot[]
   goodsReceiptItems  GoodsReceiptItem[]
   goodsIssueItems    GoodsIssueItem[]
   stockTakeItems         StockTakeItem[]
@@ -153,6 +157,7 @@ model Product {
 
   @@index([status])
   @@index([category])
+  @@index([trackExpiry])
   @@map("products")
 }
 
@@ -208,6 +213,28 @@ model Inventory {
   @@map("inventories")
 }
 
+model InventoryLot {
+  id                 String              @id @default(uuid())
+  warehouseId        String              @map("warehouse_id")
+  warehouse          Warehouse           @relation(fields: [warehouseId], references: [id])
+  productId          String              @map("product_id")
+  product            Product             @relation(fields: [productId], references: [id])
+  lotCode            String              @map("lot_code")
+  expiryDate         DateTime?           @map("expiry_date") @db.Date
+  quantity           Decimal             @default(0) @db.Decimal(15, 3)
+  receivedAt         DateTime            @default(now()) @map("received_at")
+  goodsIssueItemLots GoodsIssueItemLot[]
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+
+  @@unique([warehouseId, productId, lotCode])
+  @@index([warehouseId])
+  @@index([productId])
+  @@index([expiryDate])
+  @@index([warehouseId, productId])
+  @@map("inventory_lots")
+}
+
 model GoodsReceipt {
   id              String             @id @default(uuid())
   code            String             @unique
@@ -241,6 +268,8 @@ model GoodsReceiptItem {
   goodsReceipt   GoodsReceipt @relation(fields: [goodsReceiptId], references: [id], onDelete: Cascade)
   productId      String       @map("product_id")
   product        Product      @relation(fields: [productId], references: [id])
+  lotCode        String       @default("DEFAULT") @map("lot_code")
+  expiryDate     DateTime?    @map("expiry_date") @db.Date
   quantity       Decimal      @db.Decimal(15, 3)
   unitCost       Decimal      @default(0) @map("unit_cost") @db.Decimal(15, 2)
   note           String?
@@ -280,20 +309,35 @@ model GoodsIssue {
 }
 
 model GoodsIssueItem {
-  id           String     @id @default(uuid())
-  goodsIssueId String     @map("goods_issue_id")
-  goodsIssue   GoodsIssue @relation(fields: [goodsIssueId], references: [id], onDelete: Cascade)
-  productId    String     @map("product_id")
-  product      Product    @relation(fields: [productId], references: [id])
-  quantity     Decimal    @db.Decimal(15, 3)
-  unitPrice    Decimal    @default(0) @map("unit_price") @db.Decimal(15, 2)
+  id           String              @id @default(uuid())
+  goodsIssueId String              @map("goods_issue_id")
+  goodsIssue   GoodsIssue          @relation(fields: [goodsIssueId], references: [id], onDelete: Cascade)
+  productId    String              @map("product_id")
+  product      Product             @relation(fields: [productId], references: [id])
+  quantity     Decimal             @db.Decimal(15, 3)
+  unitPrice    Decimal             @default(0) @map("unit_price") @db.Decimal(15, 2)
   note         String?
-  createdAt    DateTime   @default(now()) @map("created_at")
-  updatedAt    DateTime   @updatedAt @map("updated_at")
+  lotAllocations GoodsIssueItemLot[]
+  createdAt    DateTime            @default(now()) @map("created_at")
+  updatedAt    DateTime            @updatedAt @map("updated_at")
 
   @@index([goodsIssueId])
   @@index([productId])
   @@map("goods_issue_items")
+}
+
+model GoodsIssueItemLot {
+  id               String         @id @default(uuid())
+  goodsIssueItemId String         @map("goods_issue_item_id")
+  goodsIssueItem   GoodsIssueItem @relation(fields: [goodsIssueItemId], references: [id], onDelete: Cascade)
+  inventoryLotId   String         @map("inventory_lot_id")
+  inventoryLot     InventoryLot   @relation(fields: [inventoryLotId], references: [id])
+  quantity         Decimal        @db.Decimal(15, 3)
+  createdAt        DateTime       @default(now()) @map("created_at")
+
+  @@index([goodsIssueItemId])
+  @@index([inventoryLotId])
+  @@map("goods_issue_item_lots")
 }
 
 model StockTake {
@@ -326,13 +370,15 @@ model StockTakeItem {
   stockTake   StockTake @relation(fields: [stockTakeId], references: [id], onDelete: Cascade)
   productId   String    @map("product_id")
   product     Product   @relation(fields: [productId], references: [id])
+  lotCode     String    @default("DEFAULT") @map("lot_code")
+  expiryDate  DateTime? @map("expiry_date") @db.Date
   systemQty   Decimal   @map("system_qty") @db.Decimal(15, 3)
   countedQty  Decimal   @map("counted_qty") @db.Decimal(15, 3)
   note        String?
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
 
-  @@unique([stockTakeId, productId])
+  @@unique([stockTakeId, productId, lotCode])
   @@index([stockTakeId])
   @@index([productId])
   @@map("stock_take_items")
@@ -369,13 +415,15 @@ model StockAdjustmentItem {
   stockAdjustment   StockAdjustment @relation(fields: [stockAdjustmentId], references: [id], onDelete: Cascade)
   productId         String          @map("product_id")
   product           Product         @relation(fields: [productId], references: [id])
+  lotCode           String          @default("DEFAULT") @map("lot_code")
+  expiryDate        DateTime?       @map("expiry_date") @db.Date
   type              AdjustmentType
   quantity          Decimal         @db.Decimal(15, 3)
   note              String?
   createdAt         DateTime        @default(now()) @map("created_at")
   updatedAt         DateTime        @updatedAt @map("updated_at")
 
-  @@unique([stockAdjustmentId, productId])
+  @@unique([stockAdjustmentId, productId, lotCode])
   @@index([stockAdjustmentId])
   @@index([productId])
   @@map("stock_adjustment_items")

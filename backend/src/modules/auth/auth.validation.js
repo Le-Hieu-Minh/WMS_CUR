@@ -32,3 +32,14 @@ export const changePasswordSchema = z
     message: 'Mật khẩu xác nhận không khớp',
     path: ['body', 'confirmPassword'],
   });
+
+export const updateProfileSchema = z.object({
+  body: z
+    .object({
+      fullName: z.string().trim().min(2, 'Họ tên tối thiểu 2 ký tự').max(255).optional(),
+      avatarUrl: z.string().url('URL avatar không hợp lệ').nullable().optional(),
+    })
+    .refine((body) => body.fullName !== undefined || body.avatarUrl !== undefined, {
+      message: 'Cần ít nhất một trường để cập nhật',
+    }),
+});

@@ -28,6 +28,8 @@ export const createProductSchema = z.object({
     price: z.coerce.number().min(0).optional(),
     costPrice: z.coerce.number().min(0).optional(),
     minStock: z.coerce.number().int().min(0).optional(),
+    trackExpiry: z.coerce.boolean().optional(),
+    expiryAlertDays: z.coerce.number().int().min(1).max(365).optional(),
     imageUrl: z.string().url().nullable().optional(),
   }),
 });
@@ -43,6 +45,8 @@ export const updateProductSchema = z.object({
     price: z.coerce.number().min(0).optional(),
     costPrice: z.coerce.number().min(0).optional(),
     minStock: z.coerce.number().int().min(0).optional(),
+    trackExpiry: z.coerce.boolean().optional(),
+    expiryAlertDays: z.coerce.number().int().min(1).max(365).optional(),
     imageUrl: z.string().url().nullable().optional(),
   }),
 });

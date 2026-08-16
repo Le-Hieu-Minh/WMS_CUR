@@ -18,6 +18,8 @@ export const productSchema = z.object({
   price: z.coerce.number().min(0).default(0),
   costPrice: z.coerce.number().min(0).default(0),
   minStock: z.coerce.number().int().min(0).default(0),
+  trackExpiry: z.boolean().optional().default(false),
+  expiryAlertDays: z.coerce.number().int().min(1).max(365).optional().default(30),
 });
 
 export const supplierSchema = z.object({

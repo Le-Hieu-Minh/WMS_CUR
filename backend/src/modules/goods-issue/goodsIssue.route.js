@@ -21,6 +21,12 @@ router.use(authenticate);
  */
 
 router.get('/', authorize('goods-issue:read'), validate(listGoodsIssuesSchema), goodsIssueController.list);
+router.get(
+  '/:id/fefo-preview',
+  authorize('goods-issue:read'),
+  validate(goodsIssueIdSchema),
+  goodsIssueController.previewFefo
+);
 router.get('/:id', authorize('goods-issue:read'), validate(goodsIssueIdSchema), goodsIssueController.getById);
 router.post('/', authorize('goods-issue:create'), validate(createGoodsIssueSchema), goodsIssueController.create);
 router.put('/:id', authorize('goods-issue:update'), validate(updateGoodsIssueSchema), goodsIssueController.update);

@@ -110,6 +110,7 @@ const decimal = (name, opts = {}) =>
 const timestamp = (name, opts = {}) => field(name, "TIMESTAMPTZ", opts);
 const date = (name, opts = {}) => field(name, "DATE", opts);
 const jsonb = (name, opts = {}) => field(name, "JSONB", opts);
+const boolean = (name, opts = {}) => field(name, "BOOLEAN", opts);
 const enumField = (name, enumName, opts = {}) =>
   field(name, enumName, opts);
 
@@ -240,6 +241,8 @@ addTable(
     decimal("price", { notNull: true, default: "0", size: "15,2" }),
     decimal("cost_price", { notNull: true, default: "0", size: "15,2" }),
     integer("min_stock", { notNull: true, default: "0" }),
+    boolean("track_expiry", { notNull: true, default: "false" }),
+    integer("expiry_alert_days", { notNull: true, default: "30" }),
     varchar("image_url", { nullable: true }),
     enumField("status", "EntityStatus", {
       notNull: true,
@@ -251,6 +254,7 @@ addTable(
   [
     { name: "products_status_idx", unique: false, fields: ["status"] },
     { name: "products_category_idx", unique: false, fields: ["category"] },
+    { name: "products_track_expiry_idx", unique: false, fields: ["track_expiry"] },
   ]
 );
 
@@ -335,6 +339,53 @@ addTable(
   ]
 );
 
+addTable(
+  "inventory_lots",
+  640,
+  1100,
+  COLORS.inventory,
+  "Stock qty per warehouse+product+lot (HSD/FEFO)",
+  [
+    uuid("id", { primary: true }),
+    uuid("warehouse_id", { notNull: true }),
+    uuid("product_id", { notNull: true }),
+    varchar("lot_code", { notNull: true, default: "DEFAULT" }),
+    date("expiry_date", { nullable: true }),
+    decimal("quantity", { notNull: true, default: "0", size: "15,3" }),
+    timestamp("received_at", { notNull: true, default: "CURRENT_TIMESTAMP" }),
+    timestamp("created_at", { notNull: true, default: "CURRENT_TIMESTAMP" }),
+    timestamp("updated_at", { notNull: true }),
+  ],
+  [
+    {
+      name: "inventory_lots_warehouse_id_idx",
+      unique: false,
+      fields: ["warehouse_id"],
+    },
+    {
+      name: "inventory_lots_product_id_idx",
+      unique: false,
+      fields: ["product_id"],
+    },
+    {
+      name: "inventory_lots_expiry_date_idx",
+      unique: false,
+      fields: ["expiry_date"],
+    },
+    {
+      name: "inventory_lots_warehouse_id_product_id_idx",
+      unique: false,
+      fields: ["warehouse_id", "product_id"],
+    },
+  ],
+  [
+    {
+      name: "inventory_lots_warehouse_id_product_id_lot_code_key",
+      fields: ["warehouse_id", "product_id", "lot_code"],
+    },
+  ]
+);
+
 // ===== GOODS RECEIPT =====
 addTable(
   "goods_receipts",
@@ -394,6 +445,8 @@ addTable(
     uuid("id", { primary: true }),
     uuid("goods_receipt_id", { notNull: true }),
     uuid("product_id", { notNull: true }),
+    varchar("lot_code", { notNull: true, default: "DEFAULT" }),
+    date("expiry_date", { nullable: true }),
     decimal("quantity", { notNull: true, size: "15,3" }),
     decimal("unit_cost", { notNull: true, default: "0", size: "15,2" }),
     text("note", { nullable: true }),
@@ -489,6 +542,33 @@ addTable(
   ]
 );
 
+addTable(
+  "goods_issue_item_lots",
+  1320,
+  1450,
+  COLORS.issue,
+  "FEFO lot allocation on confirm",
+  [
+    uuid("id", { primary: true }),
+    uuid("goods_issue_item_id", { notNull: true }),
+    uuid("inventory_lot_id", { notNull: true }),
+    decimal("quantity", { notNull: true, size: "15,3" }),
+    timestamp("created_at", { notNull: true, default: "CURRENT_TIMESTAMP" }),
+  ],
+  [
+    {
+      name: "goods_issue_item_lots_goods_issue_item_id_idx",
+      unique: false,
+      fields: ["goods_issue_item_id"],
+    },
+    {
+      name: "goods_issue_item_lots_inventory_lot_id_idx",
+      unique: false,
+      fields: ["inventory_lot_id"],
+    },
+  ]
+);
+
 // ===== STOCK TAKE =====
 addTable(
   "stock_takes",
@@ -538,6 +618,8 @@ addTable(
     uuid("id", { primary: true }),
     uuid("stock_take_id", { notNull: true }),
     uuid("product_id", { notNull: true }),
+    varchar("lot_code", { notNull: true, default: "DEFAULT" }),
+    date("expiry_date", { nullable: true }),
     decimal("system_qty", { notNull: true, size: "15,3" }),
     decimal("counted_qty", { notNull: true, size: "15,3" }),
     text("note", { nullable: true }),
@@ -558,8 +640,8 @@ addTable(
   ],
   [
     {
-      name: "stock_take_items_stock_take_id_product_id_key",
-      fields: ["stock_take_id", "product_id"],
+      name: "stock_take_items_stock_take_id_product_id_lot_code_key",
+      fields: ["stock_take_id", "product_id", "lot_code"],
     },
   ]
 );
@@ -618,6 +700,8 @@ addTable(
     uuid("id", { primary: true }),
     uuid("stock_adjustment_id", { notNull: true }),
     uuid("product_id", { notNull: true }),
+    varchar("lot_code", { notNull: true, default: "DEFAULT" }),
+    date("expiry_date", { nullable: true }),
     enumField("type", "AdjustmentType", { notNull: true }),
     decimal("quantity", { notNull: true, size: "15,3" }),
     text("note", { nullable: true }),
@@ -638,8 +722,8 @@ addTable(
   ],
   [
     {
-      name: "stock_adjustment_items_stock_adjustment_id_product_id_key",
-      fields: ["stock_adjustment_id", "product_id"],
+      name: "stock_adjustment_items_stock_adjustment_id_product_id_lot_code_key",
+      fields: ["stock_adjustment_id", "product_id", "lot_code"],
     },
   ]
 );
@@ -690,6 +774,9 @@ rel("fk_refresh_tokens_user", "refresh_tokens", "user_id", "users", "id", "Casca
 rel("fk_inventories_warehouse", "inventories", "warehouse_id", "warehouses", "id");
 rel("fk_inventories_product", "inventories", "product_id", "products", "id");
 
+rel("fk_inventory_lots_warehouse", "inventory_lots", "warehouse_id", "warehouses", "id");
+rel("fk_inventory_lots_product", "inventory_lots", "product_id", "products", "id");
+
 rel("fk_goods_receipts_warehouse", "goods_receipts", "warehouse_id", "warehouses", "id");
 rel("fk_goods_receipts_supplier", "goods_receipts", "supplier_id", "suppliers", "id");
 rel("fk_goods_receipts_created_by", "goods_receipts", "created_by_id", "users", "id");
@@ -717,6 +804,22 @@ rel(
   "Cascade"
 );
 rel("fk_goods_issue_items_product", "goods_issue_items", "product_id", "products", "id");
+rel(
+  "fk_goods_issue_item_lots_item",
+  "goods_issue_item_lots",
+  "goods_issue_item_id",
+  "goods_issue_items",
+  "id",
+  "Cascade"
+);
+rel(
+  "fk_goods_issue_item_lots_lot",
+  "goods_issue_item_lots",
+  "inventory_lot_id",
+  "inventory_lots",
+  "id",
+  "Restrict"
+);
 
 rel("fk_stock_takes_warehouse", "stock_takes", "warehouse_id", "warehouses", "id");
 rel("fk_stock_takes_created_by", "stock_takes", "created_by_id", "users", "id");
@@ -776,7 +879,7 @@ const diagram = {
       y: 520,
       title: "Overview",
       content:
-        "19 tables · PostgreSQL · Prisma\n\nAuth → Master → Inventory\nDocuments: GR / GI / StockTake / StockAdjustment\nAudit logs track user actions\n\nSource: backend/prisma/schema.prisma",
+        "21 tables · PostgreSQL · Prisma\n\nAuth → Master → Inventory (aggregate + lots/HSD)\nDocuments: GR / GI / StockTake / StockAdjustment\nGI confirm → goods_issue_item_lots (FEFO)\nAudit logs track user actions\n\nSource: backend/prisma/schema.prisma",
       color: "#fcf7ac",
       height: 180,
       width: 260,
@@ -806,7 +909,7 @@ const diagram = {
       name: "Inventory",
       x: 280,
       y: 1080,
-      width: 360,
+      width: 720,
       height: 320,
       color: "#8a5a00",
     },
@@ -824,7 +927,7 @@ const diagram = {
       name: "Goods Issue",
       x: 660,
       y: 1430,
-      width: 620,
+      width: 820,
       height: 560,
       color: "#a03f3f",
     },

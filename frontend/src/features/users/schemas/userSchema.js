@@ -17,6 +17,7 @@ export const createUserSchema = z.object({
 export const updateUserSchema = z.object({
   fullName: z.string().trim().min(2, 'Họ tên tối thiểu 2 ký tự'),
   roleId: z.string().uuid('Chọn vai trò'),
+  avatarUrl: z.string().url('URL avatar không hợp lệ').nullable().optional(),
 });
 
 export const resetPasswordSchema = z

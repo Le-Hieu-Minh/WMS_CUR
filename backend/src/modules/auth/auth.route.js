@@ -9,6 +9,7 @@ import {
   refreshSchema,
   logoutSchema,
   changePasswordSchema,
+  updateProfileSchema,
 } from './auth.validation.js';
 
 const router = Router();
@@ -106,5 +107,16 @@ router.get('/me', authenticate, authController.me);
  *       - bearerAuth: []
  */
 router.put('/change-password', authenticate, validate(changePasswordSchema), authController.changePassword);
+
+/**
+ * @swagger
+ * /auth/profile:
+ *   put:
+ *     summary: Cập nhật hồ sơ cá nhân
+ *     tags: [Auth]
+ *     security:
+ *       - bearerAuth: []
+ */
+router.put('/profile', authenticate, validate(updateProfileSchema), authController.updateProfile);
 
 export default router;

@@ -22,6 +22,18 @@ const detailInclude = {
           unit: true,
           status: true,
           price: true,
+          trackExpiry: true,
+        },
+      },
+      lotAllocations: {
+        include: {
+          inventoryLot: {
+            select: {
+              id: true,
+              lotCode: true,
+              expiryDate: true,
+            },
+          },
         },
       },
     },

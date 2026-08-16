@@ -79,7 +79,7 @@ Phát triển theo Conventions
 | Stock Adjustment | ✅ Đã triển khai | [modules/stock-adjustment](./modules/stock-adjustment/README.md) |
 | Audit Log | ✅ Đã triển khai | [modules/audit-log](./modules/audit-log/README.md) |
 | Report | ✅ Đã triển khai | [modules/report](./modules/report/README.md) |
-| Sprint 3 Overview | ✅ Code xong (chưa Deploy) | [sprint-3](./sprint-3/README.md) |
+| Sprint 3 Overview | ✅ Code-ready (Deploy: [deploy.md](./sprint-3/deploy.md)) | [sprint-3](./sprint-3/README.md) |
 
 ### Cấu trúc thư mục
 

@@ -18,6 +18,15 @@ function getS3Client() {
   return s3Client;
 }
 
+export function extractKeyFromPublicUrl(url) {
+  if (!url || !env.R2_PUBLIC_URL) return null;
+  const prefix = env.R2_PUBLIC_URL.replace(/\/$/, '');
+  if (url.startsWith(`${prefix}/`)) {
+    return url.slice(prefix.length + 1);
+  }
+  return null;
+}
+
 export async function uploadFile(file, folder = 'uploads') {
   const client = getS3Client();
 

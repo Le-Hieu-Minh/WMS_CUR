@@ -4,6 +4,7 @@ import { PERMISSIONS, ROLE_DEFINITIONS } from '../../constants/permissions.js';
 
 export async function resetDatabase() {
   await prisma.auditLog.deleteMany();
+  await prisma.goodsIssueItemLot.deleteMany();
   await prisma.stockAdjustmentItem.deleteMany();
   await prisma.stockAdjustment.deleteMany();
   await prisma.stockTakeItem.deleteMany();
@@ -12,6 +13,7 @@ export async function resetDatabase() {
   await prisma.goodsIssue.deleteMany();
   await prisma.goodsReceiptItem.deleteMany();
   await prisma.goodsReceipt.deleteMany();
+  await prisma.inventoryLot.deleteMany();
   await prisma.inventory.deleteMany();
   await prisma.refreshToken.deleteMany();
   await prisma.user.deleteMany();

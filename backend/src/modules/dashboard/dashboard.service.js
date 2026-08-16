@@ -1,4 +1,5 @@
 import { prisma } from '../../config/database.js';
+import { inventoryRepository } from '../inventory/inventory.repository.js';
 
 function toNumber(value) {
   return Number(value || 0);
@@ -194,20 +195,27 @@ async function getMonthlyChart() {
 
 export const dashboardService = {
   async getOverview() {
-    const [summary, lowStock, topReceived, topIssued, monthlyChart] = await Promise.all([
+    const [summary, lowStock, topReceived, topIssued, monthlyChart, expiryStats] = await Promise.all([
       getSummary(),
       getLowStock(10),
       getTopProducts('receipt', 5),
       getTopProducts('issue', 5),
       getMonthlyChart(),
+      inventoryRepository.countExpiringLots(),
     ]);
 
     return {
-      summary,
+      summary: {
+        ...summary,
+        nearExpiryLots: expiryStats.nearExpiryCount,
+        expiredLots: expiryStats.expiredCount,
+        nearExpiryValue: expiryStats.nearExpiryValue,
+      },
       lowStock,
       topReceived,
       topIssued,
       monthlyChart,
+      expiryStats,
     };
   },
 };

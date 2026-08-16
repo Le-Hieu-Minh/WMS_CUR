@@ -1,10 +1,10 @@
 import { prisma } from '../../config/database.js';
 
 export const productRepository = {
+
   findMany({ where, skip, take, orderBy }) {
     return prisma.product.findMany({ where, skip, take, orderBy });
   },
-
   count(where) {
     return prisma.product.count({ where });
   },

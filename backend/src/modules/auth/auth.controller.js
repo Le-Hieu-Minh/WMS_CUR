@@ -42,4 +42,12 @@ export const authController = {
     );
     successResponse(res, null, 'Đổi mật khẩu thành công. Vui lòng đăng nhập lại.');
   }),
+
+  updateProfile: asyncHandler(async (req, res) => {
+    const user = await authService.updateProfile(req.user.sub, req.body, {
+      ipAddress: req.ip,
+      userAgent: req.get('user-agent'),
+    });
+    successResponse(res, user, 'Cập nhật hồ sơ thành công');
+  }),
 };

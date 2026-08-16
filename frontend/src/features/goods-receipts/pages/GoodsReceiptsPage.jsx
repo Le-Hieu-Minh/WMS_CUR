@@ -37,7 +37,7 @@ const emptyForm = {
   supplierId: '',
   receiptDate: todayISO(),
   note: '',
-  items: [{ productId: '', quantity: 1, unitCost: 0, note: '' }],
+  items: [{ productId: '', lotCode: '', expiryDate: '', quantity: 1, unitCost: 0, note: '' }],
 };
 
 export default function GoodsReceiptsPage() {
@@ -111,6 +111,8 @@ export default function GoodsReceiptsPage() {
         note: editing.note || '',
         items: editing.items?.map((item) => ({
           productId: item.productId,
+          lotCode: item.lotCode || '',
+          expiryDate: item.expiryDate?.slice?.(0, 10) || '',
           quantity: item.quantity,
           unitCost: item.unitCost,
           note: item.note || '',
@@ -397,23 +399,32 @@ export default function GoodsReceiptsPage() {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label>Dòng hàng *</Label>
-                <Button type="button" variant="outline" size="sm" onClick={() => append({ productId: '', quantity: 1, unitCost: 0, note: '' })}>
+                <Button type="button" variant="outline" size="sm" onClick={() => append({ productId: '', lotCode: '', expiryDate: '', quantity: 1, unitCost: 0, note: '' })}>
                   <Plus className="h-4 w-4" />
                   Thêm dòng
                 </Button>
               </div>
               {errors.items?.message && <p className="text-sm text-destructive">{errors.items.message}</p>}
               <div className="space-y-3">
-                {fields.map((field, index) => (
+                {fields.map((field, index) => {
+                  const selectedProductId = watch(`items.${index}.productId`);
+                  const selectedProduct = productMap.get(selectedProductId);
+                  const trackExpiry = selectedProduct?.trackExpiry;
+
+                  return (
                   <div key={field.id} className="grid gap-2 rounded-md border p-3 sm:grid-cols-12">
-                    <div className="sm:col-span-5">
+                    <div className="sm:col-span-4">
                       <Select
-                        value={watch(`items.${index}.productId`) || undefined}
+                        value={selectedProductId || undefined}
                         onValueChange={(v) => {
                           setValue(`items.${index}.productId`, v, { shouldValidate: true });
                           const product = productMap.get(v);
                           if (product) {
                             setValue(`items.${index}.unitCost`, Number(product.costPrice) || 0);
+                          }
+                          if (!product?.trackExpiry) {
+                            setValue(`items.${index}.lotCode`, '');
+                            setValue(`items.${index}.expiryDate`, '');
                           }
                         }}
                       >
@@ -432,13 +443,23 @@ export default function GoodsReceiptsPage() {
                         <p className="text-sm text-destructive">{errors.items[index].productId.message}</p>
                       )}
                     </div>
-                    <div className="sm:col-span-2">
+                    {trackExpiry && (
+                      <>
+                        <div className="sm:col-span-2">
+                          <Input placeholder="Mã lô *" {...register(`items.${index}.lotCode`)} />
+                        </div>
+                        <div className="sm:col-span-2">
+                          <Input type="date" {...register(`items.${index}.expiryDate`)} />
+                        </div>
+                      </>
+                    )}
+                    <div className={trackExpiry ? 'sm:col-span-1' : 'sm:col-span-2'}>
                       <Input type="number" step="0.001" placeholder="SL" {...register(`items.${index}.quantity`)} />
                     </div>
                     <div className="sm:col-span-2">
                       <Input type="number" step="0.01" placeholder="Đơn giá" {...register(`items.${index}.unitCost`)} />
                     </div>
-                    <div className="sm:col-span-2">
+                    <div className={trackExpiry ? 'sm:col-span-2' : 'sm:col-span-3'}>
                       <Input placeholder="Ghi chú" {...register(`items.${index}.note`)} />
                     </div>
                     <div className="sm:col-span-1">
@@ -447,7 +468,8 @@ export default function GoodsReceiptsPage() {
                       </Button>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
@@ -492,6 +514,8 @@ export default function GoodsReceiptsPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>SP</TableHead>
+                    <TableHead>Lô</TableHead>
+                    <TableHead>HSD</TableHead>
                     <TableHead>SL</TableHead>
                     <TableHead>Đơn giá</TableHead>
                   </TableRow>
@@ -500,6 +524,8 @@ export default function GoodsReceiptsPage() {
                   {viewing.items?.map((item) => (
                     <TableRow key={item.id}>
                       <TableCell>{item.product?.code} – {item.product?.name}</TableCell>
+                      <TableCell>{item.lotCode || '—'}</TableCell>
+                      <TableCell>{item.expiryDate?.slice?.(0, 10) || '—'}</TableCell>
                       <TableCell>{item.quantity}</TableCell>
                       <TableCell>{Number(item.unitCost).toLocaleString('vi-VN')}</TableCell>
                     </TableRow>

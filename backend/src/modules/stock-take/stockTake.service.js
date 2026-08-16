@@ -2,7 +2,12 @@ import { prisma } from '../../config/database.js';
 import { ApiError, HttpStatus } from '../../utils/apiError.js';
 import { buildPagination, parsePagination } from '../../utils/pagination.js';
 import { auditService } from '../audit-log/audit.service.js';
-import { inventoryRepository } from '../inventory/inventory.repository.js';
+import {
+  DEFAULT_LOT_CODE,
+  inventoryRepository,
+  normalizeLotCode,
+} from '../inventory/inventory.repository.js';
+import { itemLotKey, parseExpiryDate } from '../inventory/inventoryLot.utils.js';
 import { stockTakeRepository } from './stockTake.repository.js';
 
 function toNumber(value) {
@@ -17,6 +22,8 @@ function mapItem(item) {
     id: item.id,
     productId: item.productId,
     product: item.product,
+    lotCode: item.lotCode,
+    expiryDate: item.expiryDate,
     systemQty,
     countedQty,
     variance: countedQty - systemQty,
@@ -87,13 +94,15 @@ async function assertDraft(doc) {
 }
 
 async function buildItemsWithSnapshot(warehouseId, items) {
-  const productIds = items.map((item) => item.productId);
-  if (new Set(productIds).size !== productIds.length) {
-    throw new ApiError(HttpStatus.BAD_REQUEST, 'Không được trùng sản phẩm trong cùng phiếu kiểm kê');
+  const keys = items.map((item) => itemLotKey(item.productId, item.lotCode));
+  if (new Set(keys).size !== keys.length) {
+    throw new ApiError(HttpStatus.BAD_REQUEST, 'Không được trùng sản phẩm + mã lô trong cùng phiếu kiểm kê');
   }
 
-  const products = await stockTakeRepository.findProductsByIds(productIds);
-  if (products.length !== productIds.length) {
+  const products = await stockTakeRepository.findProductsByIds(items.map((item) => item.productId));
+  const productsById = new Map(products.map((product) => [product.id, product]));
+
+  if (products.length !== new Set(items.map((item) => item.productId)).size) {
     throw new ApiError(HttpStatus.BAD_REQUEST, 'Có sản phẩm không tồn tại');
   }
 
@@ -104,10 +113,24 @@ async function buildItemsWithSnapshot(warehouseId, items) {
 
   const result = [];
   for (const item of items) {
+    const product = productsById.get(item.productId);
+    const lotCode = product?.trackExpiry
+      ? normalizeLotCode(item.lotCode)
+      : DEFAULT_LOT_CODE;
+
+    if (product?.trackExpiry && (!item.lotCode || lotCode === DEFAULT_LOT_CODE)) {
+      throw new ApiError(HttpStatus.BAD_REQUEST, `Sản phẩm ${product.code} yêu cầu mã lô`);
+    }
+
+    const lot = await inventoryRepository.findLotByKey(warehouseId, item.productId, lotCode);
     const inventory = await inventoryRepository.findByWarehouseAndProduct(warehouseId, item.productId);
+    const systemQty = lot ? Number(lot.quantity) : inventory ? Number(inventory.quantity) : 0;
+
     result.push({
       productId: item.productId,
-      systemQty: inventory ? Number(inventory.quantity) : 0,
+      lotCode,
+      expiryDate: lot?.expiryDate ?? parseExpiryDate(item.expiryDate),
+      systemQty,
       countedQty: item.countedQty,
       note: item.note || null,
     });
@@ -151,13 +174,15 @@ export const stockTakeService = {
       throw new ApiError(HttpStatus.BAD_REQUEST, 'Kho không tồn tại hoặc đã ngừng hoạt động');
     }
 
-    const inventories = await inventoryRepository.findByWarehouse(warehouseId);
+    const lots = await inventoryRepository.findLotsByWarehouse(warehouseId);
 
-    return inventories
+    return lots
       .filter((row) => row.product.status === 'ACTIVE')
       .map((row) => ({
         productId: row.productId,
         product: row.product,
+        lotCode: row.lotCode,
+        expiryDate: row.expiryDate,
         systemQty: toNumber(row.quantity),
         countedQty: toNumber(row.quantity),
       }));
@@ -224,7 +249,14 @@ export const stockTakeService = {
           throw new ApiError(HttpStatus.BAD_REQUEST, `Sản phẩm ${item.product.code} đã ngừng hoạt động`);
         }
 
-        await inventoryRepository.setStock(doc.warehouseId, item.productId, item.countedQty, tx);
+        await inventoryRepository.setLotQuantity(
+          doc.warehouseId,
+          item.productId,
+          item.lotCode,
+          item.countedQty,
+          item.expiryDate,
+          tx
+        );
       }
 
       return stockTakeRepository.updateStatus(

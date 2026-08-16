@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate, authorize } from '../../middlewares/auth.middleware.js';
+import { authenticate } from '../../middlewares/auth.middleware.js';
 import { upload } from '../../middlewares/upload.middleware.js';
 import { uploadController } from './upload.controller.js';
 
@@ -46,11 +46,6 @@ router.use(authenticate);
  *       503:
  *         description: R2 chưa được cấu hình
  */
-router.post(
-  '/',
-  authorize('product:update', 'user:update'),
-  upload.single('file'),
-  uploadController.upload
-);
+router.post('/', authenticate, upload.single('file'), uploadController.upload);
 
 export default router;

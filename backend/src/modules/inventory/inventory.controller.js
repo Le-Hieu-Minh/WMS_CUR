@@ -7,4 +7,9 @@ export const inventoryController = {
     const result = await inventoryService.list(req.query);
     paginatedResponse(res, result.items, result.pagination);
   }),
+
+  listLots: asyncHandler(async (req, res) => {
+    const result = await inventoryService.listLots(req.query);
+    paginatedResponse(res, result.items, result.pagination);
+  }),
 };

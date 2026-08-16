@@ -98,4 +98,12 @@ export const authRepository = {
       },
     });
   },
+
+  updateProfile(userId, data) {
+    return prisma.user.update({
+      where: { id: userId },
+      data,
+      include: userWithRoleInclude,
+    });
+  },
 };

@@ -29,7 +29,7 @@ DoD Sprint 3:
 
 - 4 module nghiệp vụ hoàn thành theo DoD nội bộ
 - Báo cáo export Excel + PDF
-- Audit log ghi sự kiện then chốt (confirm ST/SA/GR/GI, auth)
+- Audit log ghi sự kiện then chốt (confirm ST/SA/GR/GI, auth, user/role CRUD)
 - Tài liệu + hướng dẫn chạy production
 
 ## Technical Design
@@ -39,18 +39,18 @@ DoD Sprint 3:
 | Hạng mục | Trạng thái |
 |----------|------------|
 | Docs 4 module Sprint 3 (README, analysis, api, database, frontend, backend, user-guide, developer-guide) | ✅ |
-| Cập nhật `docs/README.md` + `docs/02-sprint-plan.md` | ⬜ |
-| Swagger đủ endpoint mới | ⬜ |
-| README root: env, seed, deploy scripts | ⬜ |
+| Cập nhật `docs/README.md` + `docs/02-sprint-plan.md` | ✅ |
+| Swagger tags cho tất cả module (endpoint chi tiết: Auth + Upload) | ✅ |
+| README root: env, migrate, seed, deploy scripts | ✅ |
 
 ### Testing checklist
 
-| Loại | Nội dung |
-|------|----------|
-| Unit | ST/SA confirm logic, report calc, audit sanitize |
-| Integration | ST/SA/Report/Audit happy + 401/403/404/409 |
-| FE | schemas + critical forms (stockTakeSchema, stockAdjustmentSchema) |
-| Smoke E2E | login → GR confirm → GI confirm → ST → SA → Report export → Audit list |
+| Loại | Nội dung | Trạng thái |
+|------|----------|------------|
+| Unit | Validation + service helpers (ST/SA/report/audit/prisma/user/role master data) | ✅ |
+| Integration | Auth → User → GR → GI (`npm run test:integration`) | ✅ |
+| FE | schemas + critical forms (stockTakeSchema, stockAdjustmentSchema) | ✅ |
+| Smoke E2E | login → GR confirm → GI confirm → ST → SA → Report export → Audit list | ⬜ Manual |
 
 Chạy backend tests:
 
@@ -88,13 +88,15 @@ npm run test:integration
 
 ### Bước deploy tối thiểu
 
-1. `npx prisma migrate deploy` (hoặc `db push` nếu chấp nhận rủi ro schema drift)
-2. `npm run db:seed` — roles, permissions, admin user
-3. Build backend: `npm run build` hoặc `node src/server.js` với PM2
-4. Build frontend: `npm run build` → deploy `dist/`
+1. `npm run db:migrate:deploy` (baseline: `20260808000000_init`)
+2. `npm run db:seed` — roles, permissions, admin user (chỉ lần đầu)
+3. Start backend: `npm run start` (hoặc PM2/systemd)
+4. Build frontend: `npm run build` → deploy `frontend/dist/`
 5. Trỏ `VITE_API_BASE_URL` tới API production
 6. Health check: `GET /api/v1/health`
 7. Login admin seed → smoke Sprint 3 flow
+
+DB đã có từ `db:push`: `cd backend && npx prisma migrate resolve --applied 20260808000000_init` rồi mới `migrate deploy` trên môi trường mới.
 
 ### Post-deploy verify
 
@@ -104,7 +106,7 @@ npm run test:integration
 | ST confirm | Inventory cập nhật counted_qty |
 | SA DECREASE vượt tồn | 409 |
 | Report export | File .xlsx / .pdf tải được |
-| Audit | Row STOCK_TAKE_CONFIRM xuất hiện |
+| Audit | Row USER_* / ROLE_* / GOODS_RECEIPT_CONFIRM xuất hiện |
 
 ## Validation
 
@@ -140,14 +142,14 @@ Railway: connect Postgres plugin → set env → deploy from GitHub → run migr
 
 ### Docs
 - [x] Module docs Sprint 3 rewritten
-- [ ] Root docs index
-- [ ] Swagger complete
+- [x] Root docs index + sprint plan
+- [x] Swagger tags (all modules)
 
 ### Test
-- [ ] Unit ST/SA/report/audit
-- [ ] Integration P0
-- [ ] FE schema tests CI
-- [ ] Manual smoke script
+- [x] Unit validation + core service tests
+- [x] Integration P0 (Auth/User/GR/GI)
+- [x] FE schema tests
+- [ ] Manual smoke script (post-deploy)
 
 ### Deploy
 - [ ] Staging environment

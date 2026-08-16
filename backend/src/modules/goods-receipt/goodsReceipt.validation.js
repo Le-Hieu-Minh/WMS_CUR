@@ -4,6 +4,8 @@ const uuid = z.string().uuid('ID không hợp lệ');
 
 const itemSchema = z.object({
   productId: uuid,
+  lotCode: z.string().trim().max(50).optional().nullable(),
+  expiryDate: z.string().optional().nullable(),
   quantity: z.coerce.number().positive('Số lượng phải lớn hơn 0'),
   unitCost: z.coerce.number().min(0, 'Đơn giá không hợp lệ').default(0),
   note: z.string().trim().max(500).optional().nullable(),

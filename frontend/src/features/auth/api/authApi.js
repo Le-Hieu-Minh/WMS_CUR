@@ -20,4 +20,8 @@ export const authApi = {
   changePassword(data) {
     return api.put('/auth/change-password', data);
   },
+
+  updateProfile(data) {
+    return api.put('/auth/profile', data);
+  },
 };

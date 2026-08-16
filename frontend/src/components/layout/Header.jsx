@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { LogOut, User } from 'lucide-react';
+import { LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { UserAvatar } from '@/components/shared/UserAvatar';
 import { env } from '@/config/env';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 
@@ -18,7 +19,7 @@ export function Header() {
       <span className="hidden text-sm text-muted-foreground sm:inline">{env.appName}</span>
       {user && (
         <div className="hidden items-center gap-2 text-sm md:flex">
-          <User className="h-4 w-4 text-muted-foreground" />
+          <UserAvatar name={user.fullName} url={user.avatarUrl} className="h-8 w-8" />
           <span>{user.fullName}</span>
           <span className="text-muted-foreground">({user.role?.name})</span>
         </div>

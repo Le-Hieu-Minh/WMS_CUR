@@ -10,6 +10,8 @@ const fields = [
   { name: 'price', label: 'Giá bán', type: 'number', step: '0.01' },
   { name: 'costPrice', label: 'Giá vốn', type: 'number', step: '0.01' },
   { name: 'minStock', label: 'Tồn tối thiểu', type: 'number' },
+  { name: 'trackExpiry', label: 'Quản lý hạn sử dụng', type: 'checkbox' },
+  { name: 'expiryAlertDays', label: 'Cảnh báo trước (ngày)', type: 'number' },
   { name: 'description', label: 'Mô tả', type: 'textarea' },
 ];
 
@@ -22,6 +24,11 @@ const columns = [
     key: 'price',
     label: 'Giá bán',
     render: (item) => Number(item.price).toLocaleString('vi-VN'),
+  },
+  {
+    key: 'trackExpiry',
+    label: 'HSD',
+    render: (item) => (item.trackExpiry ? 'Có' : 'Không'),
   },
 ];
 
@@ -44,6 +51,8 @@ export default function ProductsPage() {
         price: 0,
         costPrice: 0,
         minStock: 0,
+        trackExpiry: false,
+        expiryAlertDays: 30,
         description: '',
       }}
     />

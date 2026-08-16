@@ -4,6 +4,29 @@ import { asyncHandler } from '../../utils/asyncHandler.js';
 import { uploadFile } from '../../services/upload.service.js';
 
 const ALLOWED_FOLDERS = new Set(['uploads', 'products', 'avatars']);
+const AVATAR_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const AVATAR_MAX_SIZE = 2 * 1024 * 1024;
+
+function assertUploadPermission(req, folder) {
+  const permissions = req.user?.permissions || [];
+
+  if (folder === 'avatars') {
+    return;
+  }
+
+  if (folder === 'products' && permissions.includes('product:update')) {
+    return;
+  }
+
+  if (
+    folder === 'uploads' &&
+    (permissions.includes('product:update') || permissions.includes('user:update'))
+  ) {
+    return;
+  }
+
+  throw new ApiError(HttpStatus.FORBIDDEN, 'Insufficient permissions');
+}
 
 export const uploadController = {
   upload: asyncHandler(async (req, res) => {
@@ -14,6 +37,17 @@ export const uploadController = {
     const folder = req.query.folder || 'uploads';
     if (!ALLOWED_FOLDERS.has(folder)) {
       throw new ApiError(HttpStatus.BAD_REQUEST, 'Invalid upload folder');
+    }
+
+    assertUploadPermission(req, folder);
+
+    if (folder === 'avatars') {
+      if (!AVATAR_MIME_TYPES.has(req.file.mimetype)) {
+        throw new ApiError(HttpStatus.BAD_REQUEST, 'Avatar must be JPEG, PNG, or WebP');
+      }
+      if (req.file.size > AVATAR_MAX_SIZE) {
+        throw new ApiError(HttpStatus.BAD_REQUEST, 'Avatar must be smaller than 2MB');
+      }
     }
 
     const result = await uploadFile(req.file, folder);

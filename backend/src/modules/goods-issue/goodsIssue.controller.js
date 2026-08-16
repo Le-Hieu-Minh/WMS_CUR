@@ -14,6 +14,11 @@ export const goodsIssueController = {
     successResponse(res, item);
   }),
 
+  previewFefo: asyncHandler(async (req, res) => {
+    const item = await goodsIssueService.previewFefo(req.params.id);
+    successResponse(res, item);
+  }),
+
   create: asyncHandler(async (req, res) => {
     const item = await goodsIssueService.create(req.body, req.user.sub);
     successResponse(res, item, 'Tạo phiếu xuất thành công', HttpStatus.CREATED);

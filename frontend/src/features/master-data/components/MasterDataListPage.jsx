@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Loader2, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -33,6 +33,16 @@ function FormField({ field, register, errors }) {
       <div className="space-y-2">
         <Label htmlFor={field.name}>{field.label}</Label>
         <Textarea id={field.name} placeholder={field.placeholder} {...register(field.name)} />
+        {error && <p className="text-sm text-destructive">{error}</p>}
+      </div>
+    );
+  }
+
+  if (field.type === 'checkbox') {
+    return (
+      <div className="flex items-center gap-2">
+        <input id={field.name} type="checkbox" className="h-4 w-4 rounded border" {...register(field.name)} />
+        <Label htmlFor={field.name}>{field.label}</Label>
         {error && <p className="text-sm text-destructive">{error}</p>}
       </div>
     );
@@ -74,7 +84,7 @@ export function MasterDataListPage({
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [statusTarget, setStatusTarget] = useState(null);
   const [editingItem, setEditingItem] = useState(null);
   const [formError, setFormError] = useState('');
 
@@ -122,11 +132,19 @@ export function MasterDataListPage({
     onError: (error) => setFormError(getErrorMessage(error)),
   });
 
-  const deleteMutation = useMutation({
+  const deactivateMutation = useMutation({
     mutationFn: (id) => api.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [queryKey] });
-      setDeleteTarget(null);
+      setStatusTarget(null);
+    },
+  });
+
+  const reactivateMutation = useMutation({
+    mutationFn: (id) => api.changeStatus(id, 'ACTIVE'),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [queryKey] });
+      setStatusTarget(null);
     },
   });
 
@@ -142,7 +160,7 @@ export function MasterDataListPage({
     setFormError('');
     reset(
       fields.reduce((acc, field) => {
-        acc[field.name] = item[field.name] ?? '';
+        acc[field.name] = item[field.name] ?? defaultValues[field.name] ?? '';
         return acc;
       }, {})
     );
@@ -234,7 +252,7 @@ export function MasterDataListPage({
                   ))}
                   <TableHead className="w-24">Trạng thái</TableHead>
                   {(hasPermission(permissions.update) || hasPermission(permissions.delete)) && (
-                    <TableHead className="w-28">Thao tác</TableHead>
+                    <TableHead className="w-36">Thao tác</TableHead>
                   )}
                 </TableRow>
               </TableHeader>
@@ -258,8 +276,23 @@ export function MasterDataListPage({
                             </Button>
                           )}
                           {hasPermission(permissions.delete) && item.status === 'ACTIVE' && (
-                            <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(item)}>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              title="Vô hiệu hóa"
+                              onClick={() => setStatusTarget({ item, action: 'deactivate' })}
+                            >
                               <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          )}
+                          {hasPermission(permissions.update) && item.status === 'INACTIVE' && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              title="Kích hoạt lại"
+                              onClick={() => setStatusTarget({ item, action: 'reactivate' })}
+                            >
+                              <RotateCcw className="h-4 w-4 text-green-600" />
                             </Button>
                           )}
                         </div>
@@ -308,13 +341,27 @@ export function MasterDataListPage({
       </Dialog>
 
       <ConfirmDialog
-        open={Boolean(deleteTarget)}
-        onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title={`Xóa ${title.toLowerCase()}`}
-        description={`Bạn có chắc muốn vô hiệu hóa "${deleteTarget?.name}"?`}
-        onConfirm={() => deleteMutation.mutate(deleteTarget.id)}
-        loading={deleteMutation.isPending}
-        confirmLabel="Xóa"
+        open={Boolean(statusTarget)}
+        onOpenChange={(open) => !open && setStatusTarget(null)}
+        title={
+          statusTarget?.action === 'reactivate'
+            ? `Kích hoạt lại ${title.toLowerCase()}`
+            : `Vô hiệu hóa ${title.toLowerCase()}`
+        }
+        description={
+          statusTarget?.action === 'reactivate'
+            ? `Bạn có chắc muốn kích hoạt lại "${statusTarget?.item?.name}"?`
+            : `Bạn có chắc muốn vô hiệu hóa "${statusTarget?.item?.name}"?`
+        }
+        onConfirm={() => {
+          if (statusTarget?.action === 'reactivate') {
+            reactivateMutation.mutate(statusTarget.item.id);
+          } else {
+            deactivateMutation.mutate(statusTarget.item.id);
+          }
+        }}
+        loading={deactivateMutation.isPending || reactivateMutation.isPending}
+        confirmLabel={statusTarget?.action === 'reactivate' ? 'Kích hoạt' : 'Vô hiệu hóa'}
       />
     </div>
   );

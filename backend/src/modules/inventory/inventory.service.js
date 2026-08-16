@@ -45,9 +45,6 @@ export const inventoryService = {
     }
 
     if (query.lowStock) {
-      // Prisma không so sánh cross-field dễ dàng → filter sau khi query hoặc raw
-      // Dùng approach: lấy nhiều hơn rồi filter, hoặc dùng $queryRaw
-      // MVP: findMany không skip trước, filter in memory cho lowStock khi bật
       const all = await prisma.inventory.findMany({
         where,
         include: {
@@ -62,16 +59,15 @@ export const inventoryService = {
               costPrice: true,
               price: true,
               status: true,
+              trackExpiry: true,
+              expiryAlertDays: true,
             },
           },
         },
         orderBy: { [sortBy]: sortOrder },
       });
 
-      const filtered = all
-        .map(mapInventory)
-        .filter((item) => item.isLowStock);
-
+      const filtered = all.map(mapInventory).filter((item) => item.isLowStock);
       const total = filtered.length;
       const items = filtered.slice(skip, skip + limit);
 
@@ -93,6 +89,63 @@ export const inventoryService = {
 
     return {
       items: rows.map(mapInventory),
+      pagination: buildPagination(page, limit, total),
+    };
+  },
+
+  async listLots(query) {
+    const { page, limit, skip, sortBy, sortOrder } = parsePagination(query, 'expiryDate');
+
+    const where = {
+      quantity: { gt: 0 },
+    };
+
+    if (query.warehouseId) where.warehouseId = query.warehouseId;
+    if (query.productId) where.productId = query.productId;
+
+    if (query.search) {
+      where.OR = [
+        { lotCode: { contains: query.search, mode: 'insensitive' } },
+        { product: { name: { contains: query.search, mode: 'insensitive' } } },
+        { product: { code: { contains: query.search, mode: 'insensitive' } } },
+        { warehouse: { name: { contains: query.search, mode: 'insensitive' } } },
+        { warehouse: { code: { contains: query.search, mode: 'insensitive' } } },
+      ];
+    }
+
+    if (query.expiryStatus === 'NEAR_EXPIRY' || query.expiryStatus === 'EXPIRED') {
+      const lots = await inventoryRepository.findLots({
+        where,
+        orderBy: { expiryDate: 'asc' },
+      });
+
+      const filtered = lots
+        .map((lot) => inventoryRepository.mapLotRow(lot))
+        .filter((lot) => lot.expiryStatus === query.expiryStatus);
+
+      const total = filtered.length;
+      const items = filtered.slice(skip, skip + limit);
+
+      return {
+        items,
+        pagination: buildPagination(page, limit, total),
+      };
+    }
+
+    const orderBy =
+      sortBy === 'quantity'
+        ? { quantity: sortOrder }
+        : sortBy === 'lotCode'
+          ? { lotCode: sortOrder }
+          : { expiryDate: sortOrder };
+
+    const [rows, total] = await Promise.all([
+      inventoryRepository.findLots({ where, skip, take: limit, orderBy }),
+      inventoryRepository.countLots(where),
+    ]);
+
+    return {
+      items: rows.map((lot) => inventoryRepository.mapLotRow(lot)),
       pagination: buildPagination(page, limit, total),
     };
   },

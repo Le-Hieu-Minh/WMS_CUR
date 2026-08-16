@@ -2,7 +2,12 @@ import { prisma } from '../../config/database.js';
 import { ApiError, HttpStatus } from '../../utils/apiError.js';
 import { buildPagination, parsePagination } from '../../utils/pagination.js';
 import { auditService } from '../audit-log/audit.service.js';
-import { inventoryRepository } from '../inventory/inventory.repository.js';
+import {
+  DEFAULT_LOT_CODE,
+  inventoryRepository,
+  normalizeLotCode,
+} from '../inventory/inventory.repository.js';
+import { itemLotKey, parseExpiryDate } from '../inventory/inventoryLot.utils.js';
 import { goodsReceiptRepository } from './goodsReceipt.repository.js';
 
 function toNumber(value) {
@@ -14,6 +19,8 @@ function mapItem(item) {
     id: item.id,
     productId: item.productId,
     product: item.product,
+    lotCode: item.lotCode,
+    expiryDate: item.expiryDate,
     quantity: toNumber(item.quantity),
     unitCost: toNumber(item.unitCost),
     note: item.note,
@@ -66,20 +73,50 @@ function parseReceiptDate(value) {
   return date;
 }
 
-function normalizeItems(items) {
-  const productIds = items.map((item) => item.productId);
-  const uniqueIds = new Set(productIds);
-
-  if (uniqueIds.size !== productIds.length) {
-    throw new ApiError(HttpStatus.BAD_REQUEST, 'Không được trùng sản phẩm trong cùng phiếu nhập');
+function normalizeItems(items, productsById, receiptDate) {
+  const keys = items.map((item) => itemLotKey(item.productId, item.lotCode));
+  if (new Set(keys).size !== keys.length) {
+    throw new ApiError(
+      HttpStatus.BAD_REQUEST,
+      'Không được trùng sản phẩm + mã lô trong cùng phiếu nhập'
+    );
   }
 
-  return items.map((item) => ({
-    productId: item.productId,
-    quantity: item.quantity,
-    unitCost: item.unitCost ?? 0,
-    note: item.note || null,
-  }));
+  return items.map((item) => {
+    const product = productsById.get(item.productId);
+    const lotCode = normalizeLotCode(item.lotCode);
+    const expiryDate = parseExpiryDate(item.expiryDate);
+
+    if (product?.trackExpiry) {
+      if (!item.lotCode || lotCode === DEFAULT_LOT_CODE) {
+        throw new ApiError(
+          HttpStatus.BAD_REQUEST,
+          `Sản phẩm ${product.code} yêu cầu mã lô khi quản lý HSD`
+        );
+      }
+      if (!expiryDate) {
+        throw new ApiError(
+          HttpStatus.BAD_REQUEST,
+          `Sản phẩm ${product.code} yêu cầu ngày hết hạn`
+        );
+      }
+      if (expiryDate < parseReceiptDate(receiptDate)) {
+        throw new ApiError(
+          HttpStatus.BAD_REQUEST,
+          `Ngày hết hạn của ${product.code} không được trước ngày nhập`
+        );
+      }
+    }
+
+    return {
+      productId: item.productId,
+      lotCode: product?.trackExpiry ? lotCode : DEFAULT_LOT_CODE,
+      expiryDate: product?.trackExpiry ? expiryDate : null,
+      quantity: item.quantity,
+      unitCost: item.unitCost ?? 0,
+      note: item.note || null,
+    };
+  });
 }
 
 async function generateCode() {
@@ -101,25 +138,24 @@ async function assertDraft(receipt) {
   }
 }
 
-async function validateReferences({ warehouseId, supplierId, items }) {
-  const warehouse = await goodsReceiptRepository.findWarehouseById(warehouseId);
+async function validateReferences(payload) {
+  const warehouse = await goodsReceiptRepository.findWarehouseById(payload.warehouseId);
   if (!warehouse || warehouse.status !== 'ACTIVE') {
     throw new ApiError(HttpStatus.BAD_REQUEST, 'Kho không tồn tại hoặc đã ngừng hoạt động');
   }
 
-  if (supplierId) {
-    const supplier = await goodsReceiptRepository.findSupplierById(supplierId);
+  if (payload.supplierId) {
+    const supplier = await goodsReceiptRepository.findSupplierById(payload.supplierId);
     if (!supplier || supplier.status !== 'ACTIVE') {
       throw new ApiError(HttpStatus.BAD_REQUEST, 'Nhà cung cấp không tồn tại hoặc đã ngừng hoạt động');
     }
   }
 
-  const normalizedItems = normalizeItems(items);
   const products = await goodsReceiptRepository.findProductsByIds(
-    normalizedItems.map((item) => item.productId)
+    payload.items.map((item) => item.productId)
   );
 
-  if (products.length !== normalizedItems.length) {
+  if (products.length !== new Set(payload.items.map((item) => item.productId)).size) {
     throw new ApiError(HttpStatus.BAD_REQUEST, 'Có sản phẩm không tồn tại');
   }
 
@@ -128,7 +164,8 @@ async function validateReferences({ warehouseId, supplierId, items }) {
     throw new ApiError(HttpStatus.BAD_REQUEST, `Sản phẩm ${inactive.code} đã ngừng hoạt động`);
   }
 
-  return normalizedItems;
+  const productsById = new Map(products.map((product) => [product.id, product]));
+  return normalizeItems(payload.items, productsById, payload.receiptDate);
 }
 
 export const goodsReceiptService = {
@@ -213,9 +250,11 @@ export const goodsReceiptService = {
           throw new ApiError(HttpStatus.BAD_REQUEST, `Sản phẩm ${item.product.code} đã ngừng hoạt động`);
         }
 
-        await inventoryRepository.increaseStock(
+        await inventoryRepository.increaseLot(
           receipt.warehouseId,
           item.productId,
+          item.lotCode,
+          item.expiryDate,
           item.quantity,
           tx
         );

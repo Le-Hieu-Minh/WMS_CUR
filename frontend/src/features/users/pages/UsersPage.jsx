@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { KeyRound, Loader2, LockOpen, Pencil, Plus, Trash2 } from 'lucide-react';
+import { KeyRound, Loader2, LockOpen, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -18,6 +18,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Pagination } from '@/components/shared/Pagination';
 import { StatusBadge } from '@/components/shared/StatusBadge';
+import { AvatarUpload } from '@/components/shared/AvatarUpload';
+import { UserAvatar } from '@/components/shared/UserAvatar';
 import { usePermissions } from '@/hooks/usePermissions';
 import { userApi } from '@/features/users/api/userApi';
 import { createUserSchema, updateUserSchema, resetPasswordSchema } from '@/features/users/schemas/userSchema';
@@ -34,7 +36,7 @@ export default function UsersPage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [dialogMode, setDialogMode] = useState(null);
   const [selectedUser, setSelectedUser] = useState(null);
-  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [statusTarget, setStatusTarget] = useState(null);
   const [formError, setFormError] = useState('');
 
   const listQuery = useQuery({
@@ -106,14 +108,9 @@ export default function UsersPage() {
 
   const statusMutation = useMutation({
     mutationFn: ({ id, status }) => userApi.changeStatus(id, status),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: userApi.remove,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
-      setDeleteTarget(null);
+      setStatusTarget(null);
     },
   });
 
@@ -132,7 +129,7 @@ export default function UsersPage() {
   const openEdit = (user) => {
     setSelectedUser(user);
     setDialogMode('edit');
-    reset({ fullName: user.fullName, roleId: user.role.id });
+    reset({ fullName: user.fullName, roleId: user.role.id, avatarUrl: user.avatarUrl || null });
   };
 
   const openReset = (user) => {
@@ -155,6 +152,7 @@ export default function UsersPage() {
   const items = listQuery.data?.data ?? [];
   const pagination = listQuery.data?.pagination;
   const roleId = watch('roleId');
+  const avatarUrl = watch('avatarUrl');
 
   return (
     <div className="space-y-6">
@@ -210,6 +208,7 @@ export default function UsersPage() {
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead>Avatar</TableHead>
                   <TableHead>Họ tên</TableHead>
                   <TableHead>Email</TableHead>
                   <TableHead>Vai trò</TableHead>
@@ -221,6 +220,9 @@ export default function UsersPage() {
               <TableBody>
                 {items.map((user) => (
                   <TableRow key={user.id}>
+                    <TableCell>
+                      <UserAvatar name={user.fullName} url={user.avatarUrl} className="h-9 w-9" />
+                    </TableCell>
                     <TableCell className="font-medium">{user.fullName}</TableCell>
                     <TableCell>{user.email}</TableCell>
                     <TableCell>{user.role?.name}</TableCell>
@@ -253,9 +255,20 @@ export default function UsersPage() {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                onClick={() => statusMutation.mutate({ id: user.id, status: 'INACTIVE' })}
+                                title="Vô hiệu hóa"
+                                onClick={() => setStatusTarget({ user, status: 'INACTIVE' })}
                               >
                                 <Trash2 className="h-4 w-4 text-destructive" />
+                              </Button>
+                            )}
+                            {user.status === 'INACTIVE' && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                title="Kích hoạt lại"
+                                onClick={() => setStatusTarget({ user, status: 'ACTIVE' })}
+                              >
+                                <RotateCcw className="h-4 w-4 text-green-600" />
                               </Button>
                             )}
                           </>
@@ -299,6 +312,19 @@ export default function UsersPage() {
             )}
             {(dialogMode === 'create' || dialogMode === 'edit') && (
               <>
+                {dialogMode === 'edit' && (
+                  <div className="space-y-2">
+                    <Label>Ảnh đại diện</Label>
+                    <AvatarUpload
+                      name={selectedUser?.fullName}
+                      value={avatarUrl}
+                      onChange={(url) => setValue('avatarUrl', url, { shouldValidate: true })}
+                    />
+                    {errors.avatarUrl && (
+                      <p className="text-sm text-destructive">{errors.avatarUrl.message}</p>
+                    )}
+                  </div>
+                )}
                 <div className="space-y-2">
                   <Label htmlFor="fullName">Họ tên</Label>
                   <Input id="fullName" {...register('fullName')} />
@@ -358,12 +384,19 @@ export default function UsersPage() {
       </Dialog>
 
       <ConfirmDialog
-        open={Boolean(deleteTarget)}
-        onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title="Xóa người dùng"
-        description={`Bạn có chắc muốn vô hiệu hóa "${deleteTarget?.fullName}"?`}
-        onConfirm={() => deleteMutation.mutate(deleteTarget.id)}
-        loading={deleteMutation.isPending}
+        open={Boolean(statusTarget)}
+        onOpenChange={(open) => !open && setStatusTarget(null)}
+        title={statusTarget?.status === 'ACTIVE' ? 'Kích hoạt người dùng' : 'Vô hiệu hóa người dùng'}
+        description={
+          statusTarget?.status === 'ACTIVE'
+            ? `Bạn có chắc muốn kích hoạt lại "${statusTarget?.user?.fullName}"?`
+            : `Bạn có chắc muốn vô hiệu hóa "${statusTarget?.user?.fullName}"?`
+        }
+        onConfirm={() =>
+          statusMutation.mutate({ id: statusTarget.user.id, status: statusTarget.status })
+        }
+        loading={statusMutation.isPending}
+        confirmLabel={statusTarget?.status === 'ACTIVE' ? 'Kích hoạt' : 'Vô hiệu hóa'}
       />
     </div>
   );

@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { Loader2, Shield, User, Info } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { StatusBadge } from '@/components/shared/StatusBadge';
+import { AvatarUpload } from '@/components/shared/AvatarUpload';
 import { ChangePasswordForm } from '@/features/auth/components/ChangePasswordForm';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { env } from '@/config/env';
@@ -20,8 +22,21 @@ function ProfileField({ label, children }) {
 }
 
 export default function SettingsPage() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, updateProfile, isUpdatingProfile } = useAuth();
   const permissions = user?.role?.permissions || [];
+  const [profileError, setProfileError] = useState('');
+  const [profileMessage, setProfileMessage] = useState('');
+
+  const handleAvatarChange = async (avatarUrl) => {
+    setProfileError('');
+    setProfileMessage('');
+    try {
+      await updateProfile({ avatarUrl });
+      setProfileMessage(avatarUrl ? 'Cập nhật ảnh đại diện thành công' : 'Đã xóa ảnh đại diện');
+    } catch (error) {
+      setProfileError(error?.response?.data?.message || 'Cập nhật ảnh thất bại');
+    }
+  };
 
   if (isLoading) {
     return (
@@ -47,15 +62,29 @@ export default function SettingsPage() {
             </CardTitle>
             <CardDescription>Thông tin người dùng đang đăng nhập</CardDescription>
           </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2">
-            <ProfileField label="Họ tên">{user?.fullName || '—'}</ProfileField>
-            <ProfileField label="Email">{user?.email || '—'}</ProfileField>
-            <ProfileField label="Vai trò">{user?.role?.name || '—'}</ProfileField>
-            <ProfileField label="Trạng thái">
-              {user?.status ? <StatusBadge status={user.status} /> : '—'}
-            </ProfileField>
-            <ProfileField label="Đăng nhập gần nhất">{formatDateTime(user?.lastLoginAt)}</ProfileField>
-            <ProfileField label="Số quyền">{permissions.length}</ProfileField>
+          <CardContent className="space-y-6">
+            <div className="space-y-2">
+              <p className="text-sm font-medium">Ảnh đại diện</p>
+              <AvatarUpload
+                name={user?.fullName}
+                value={user?.avatarUrl}
+                disabled={isUpdatingProfile}
+                onChange={handleAvatarChange}
+              />
+              {profileError && <p className="text-sm text-destructive">{profileError}</p>}
+              {profileMessage && <p className="text-sm text-green-700">{profileMessage}</p>}
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <ProfileField label="Họ tên">{user?.fullName || '—'}</ProfileField>
+              <ProfileField label="Email">{user?.email || '—'}</ProfileField>
+              <ProfileField label="Vai trò">{user?.role?.name || '—'}</ProfileField>
+              <ProfileField label="Trạng thái">
+                {user?.status ? <StatusBadge status={user.status} /> : '—'}
+              </ProfileField>
+              <ProfileField label="Đăng nhập gần nhất">{formatDateTime(user?.lastLoginAt)}</ProfileField>
+              <ProfileField label="Số quyền">{permissions.length}</ProfileField>
+            </div>
           </CardContent>
         </Card>
 

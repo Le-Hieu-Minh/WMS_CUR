@@ -3,6 +3,8 @@ import { authRepository } from '../auth/auth.repository.js';
 import { ADMIN_ROLE_NAME } from '../../constants/roles.js';
 import { ApiError, HttpStatus } from '../../utils/apiError.js';
 import { buildPagination, parsePagination } from '../../utils/pagination.js';
+import { auditService } from '../audit-log/audit.service.js';
+import { deleteFile, extractKeyFromPublicUrl } from '../../services/upload.service.js';
 import { userRepository } from './user.repository.js';
 
 const BCRYPT_ROUNDS = 12;
@@ -98,7 +100,7 @@ export const userService = {
     return mapUser(user, { includeLockFields: true });
   },
 
-  async createUser(payload) {
+  async createUser(payload, actorId, meta = {}) {
     const existing = await userRepository.findByEmail(payload.email);
     if (existing) {
       throw new ApiError(HttpStatus.CONFLICT, 'Email đã tồn tại');
@@ -117,14 +119,29 @@ export const userService = {
       status: 'ACTIVE',
     });
 
-    return mapUser(user);
+    const mapped = mapUser(user);
+
+    await auditService.log({
+      userId: actorId,
+      action: 'USER_CREATE',
+      module: 'user',
+      entityType: 'User',
+      entityId: user.id,
+      description: `Tạo người dùng ${user.email}`,
+      newData: mapped,
+      ...meta,
+    });
+
+    return mapped;
   },
 
-  async updateUser(id, payload, actorId) {
+  async updateUser(id, payload, actorId, meta = {}) {
     const user = await userRepository.findById(id);
     if (!user) {
       throw new ApiError(HttpStatus.NOT_FOUND, 'Không tìm thấy người dùng');
     }
+
+    const oldData = mapUser(user);
 
     if (payload.roleId && payload.roleId !== user.roleId) {
       await assertRoleExists(payload.roleId);
@@ -134,16 +151,41 @@ export const userService = {
       }
     }
 
+    if (payload.avatarUrl !== undefined && user.avatarUrl && user.avatarUrl !== payload.avatarUrl) {
+      const oldKey = extractKeyFromPublicUrl(user.avatarUrl);
+      if (oldKey) {
+        try {
+          await deleteFile(oldKey);
+        } catch {
+          // Ignore cleanup failures.
+        }
+      }
+    }
+
     const updated = await userRepository.update(id, {
       ...(payload.fullName !== undefined && { fullName: payload.fullName }),
       ...(payload.roleId !== undefined && { roleId: payload.roleId }),
       ...(payload.avatarUrl !== undefined && { avatarUrl: payload.avatarUrl }),
     });
 
-    return mapUser(updated);
+    const mapped = mapUser(updated);
+
+    await auditService.log({
+      userId: actorId,
+      action: 'USER_UPDATE',
+      module: 'user',
+      entityType: 'User',
+      entityId: id,
+      description: `Cập nhật người dùng ${updated.email}`,
+      oldData,
+      newData: mapped,
+      ...meta,
+    });
+
+    return mapped;
   },
 
-  async changeStatus(id, status, actorId) {
+  async changeStatus(id, status, actorId, meta = {}) {
     if (id === actorId && status === 'INACTIVE') {
       throw new ApiError(HttpStatus.BAD_REQUEST, 'Không thể tự vô hiệu hóa tài khoản của mình');
     }
@@ -163,10 +205,24 @@ export const userService = {
       await authRepository.revokeAllUserTokens(id);
     }
 
-    return mapUser(updated);
+    const mapped = mapUser(updated);
+
+    await auditService.log({
+      userId: actorId,
+      action: 'USER_STATUS_CHANGE',
+      module: 'user',
+      entityType: 'User',
+      entityId: id,
+      description: `Đổi trạng thái ${user.email}: ${user.status} → ${status}`,
+      oldData: { status: user.status },
+      newData: { status },
+      ...meta,
+    });
+
+    return mapped;
   },
 
-  async unlockUser(id) {
+  async unlockUser(id, actorId, meta = {}) {
     const user = await userRepository.findById(id);
     if (!user) {
       throw new ApiError(HttpStatus.NOT_FOUND, 'Không tìm thấy người dùng');
@@ -178,10 +234,24 @@ export const userService = {
       lockedUntil: null,
     });
 
-    return mapUser(updated, { includeLockFields: true });
+    const mapped = mapUser(updated, { includeLockFields: true });
+
+    await auditService.log({
+      userId: actorId,
+      action: 'USER_UNLOCK',
+      module: 'user',
+      entityType: 'User',
+      entityId: id,
+      description: `Mở khóa tài khoản ${user.email}`,
+      oldData: { status: user.status, lockedUntil: user.lockedUntil },
+      newData: { status: 'ACTIVE', lockedUntil: null },
+      ...meta,
+    });
+
+    return mapped;
   },
 
-  async resetPassword(id, newPassword) {
+  async resetPassword(id, newPassword, actorId, meta = {}) {
     const user = await userRepository.findById(id);
     if (!user) {
       throw new ApiError(HttpStatus.NOT_FOUND, 'Không tìm thấy người dùng');
@@ -191,14 +261,24 @@ export const userService = {
 
     await userRepository.update(id, { passwordHash });
     await authRepository.revokeAllUserTokens(id);
+
+    await auditService.log({
+      userId: actorId,
+      action: 'USER_RESET_PASSWORD',
+      module: 'user',
+      entityType: 'User',
+      entityId: id,
+      description: `Reset mật khẩu cho ${user.email}`,
+      ...meta,
+    });
   },
 
-  async softDelete(id, actorId) {
+  async softDelete(id, actorId, meta = {}) {
     if (id === actorId) {
       throw new ApiError(HttpStatus.BAD_REQUEST, 'Không thể xóa tài khoản của chính mình');
     }
 
-    return this.changeStatus(id, 'INACTIVE', actorId);
+    return this.changeStatus(id, 'INACTIVE', actorId, meta);
   },
 
   async listRoleOptions() {

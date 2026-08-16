@@ -1,6 +1,7 @@
 import { SYSTEM_ROLE_NAMES } from '../../constants/roles.js';
 import { ApiError, HttpStatus } from '../../utils/apiError.js';
 import { buildPagination, parsePagination } from '../../utils/pagination.js';
+import { auditService } from '../audit-log/audit.service.js';
 import { roleRepository } from './role.repository.js';
 
 function mapRole(role) {
@@ -70,7 +71,7 @@ export const roleService = {
     return mapRole(role);
   },
 
-  async createRole(payload) {
+  async createRole(payload, actorId, meta = {}) {
     const existing = await roleRepository.findByName(payload.name);
     if (existing) {
       throw new ApiError(HttpStatus.CONFLICT, 'Tên vai trò đã tồn tại');
@@ -86,14 +87,29 @@ export const roleService = {
       payload.permissionIds
     );
 
-    return mapRole(role);
+    const mapped = mapRole(role);
+
+    await auditService.log({
+      userId: actorId,
+      action: 'ROLE_CREATE',
+      module: 'role',
+      entityType: 'Role',
+      entityId: role.id,
+      description: `Tạo vai trò ${role.name}`,
+      newData: mapped,
+      ...meta,
+    });
+
+    return mapped;
   },
 
-  async updateRole(id, payload) {
+  async updateRole(id, payload, actorId, meta = {}) {
     const role = await roleRepository.findById(id);
     if (!role) {
       throw new ApiError(HttpStatus.NOT_FOUND, 'Không tìm thấy vai trò');
     }
+
+    const oldData = mapRole(role);
 
     const isSystem = SYSTEM_ROLE_NAMES.includes(role.name);
 
@@ -120,10 +136,24 @@ export const roleService = {
       payload.permissionIds
     );
 
-    return mapRole(updated);
+    const mapped = mapRole(updated);
+
+    await auditService.log({
+      userId: actorId,
+      action: 'ROLE_UPDATE',
+      module: 'role',
+      entityType: 'Role',
+      entityId: id,
+      description: `Cập nhật vai trò ${updated.name}`,
+      oldData,
+      newData: mapped,
+      ...meta,
+    });
+
+    return mapped;
   },
 
-  async deleteRole(id) {
+  async deleteRole(id, actorId, meta = {}) {
     const role = await roleRepository.findById(id);
     if (!role) {
       throw new ApiError(HttpStatus.NOT_FOUND, 'Không tìm thấy vai trò');
@@ -137,7 +167,20 @@ export const roleService = {
       throw new ApiError(HttpStatus.CONFLICT, 'Không thể xóa vai trò đang được gán cho người dùng');
     }
 
+    const oldData = mapRole(role);
+
     await roleRepository.delete(id);
+
+    await auditService.log({
+      userId: actorId,
+      action: 'ROLE_DELETE',
+      module: 'role',
+      entityType: 'Role',
+      entityId: id,
+      description: `Xóa vai trò ${role.name}`,
+      oldData,
+      ...meta,
+    });
   },
 
   async listPermissions() {

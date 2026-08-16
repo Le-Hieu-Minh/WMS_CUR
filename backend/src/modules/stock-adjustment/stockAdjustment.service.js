@@ -1,7 +1,11 @@
 import { prisma } from '../../config/database.js';
 import { ApiError, HttpStatus } from '../../utils/apiError.js';
 import { buildPagination, parsePagination } from '../../utils/pagination.js';
-import { inventoryRepository } from '../inventory/inventory.repository.js';
+import {
+  inventoryRepository,
+  normalizeLotCode,
+} from '../inventory/inventory.repository.js';
+import { DEFAULT_LOT_CODE, itemLotKey, parseExpiryDate } from '../inventory/inventoryLot.utils.js';
 import { auditService } from '../audit-log/audit.service.js';
 import { stockAdjustmentRepository } from './stockAdjustment.repository.js';
 
@@ -14,6 +18,8 @@ function mapItem(item) {
     id: item.id,
     productId: item.productId,
     product: item.product,
+    lotCode: item.lotCode,
+    expiryDate: item.expiryDate,
     type: item.type,
     quantity: toNumber(item.quantity),
     note: item.note,
@@ -82,26 +88,48 @@ async function validateItems(warehouseId, items) {
     throw new ApiError(HttpStatus.BAD_REQUEST, 'Kho không tồn tại hoặc đã ngừng hoạt động');
   }
 
-  const productIds = items.map((i) => i.productId);
-  if (new Set(productIds).size !== productIds.length) {
-    throw new ApiError(HttpStatus.BAD_REQUEST, 'Không được trùng sản phẩm trong cùng phiếu');
+  const keys = items.map((item) => itemLotKey(item.productId, item.lotCode));
+  if (new Set(keys).size !== keys.length) {
+    throw new ApiError(HttpStatus.BAD_REQUEST, 'Không được trùng sản phẩm + mã lô trong cùng phiếu');
   }
 
-  const products = await stockAdjustmentRepository.findProductsByIds(productIds);
-  if (products.length !== productIds.length) {
+  const products = await stockAdjustmentRepository.findProductsByIds(items.map((i) => i.productId));
+  const productsById = new Map(products.map((product) => [product.id, product]));
+
+  if (products.length !== new Set(items.map((i) => i.productId)).size) {
     throw new ApiError(HttpStatus.BAD_REQUEST, 'Có sản phẩm không tồn tại');
   }
+
   const inactive = products.find((p) => p.status !== 'ACTIVE');
   if (inactive) {
     throw new ApiError(HttpStatus.BAD_REQUEST, `Sản phẩm ${inactive.code} đã ngừng hoạt động`);
   }
 
-  return items.map((item) => ({
-    productId: item.productId,
-    type: item.type,
-    quantity: item.quantity,
-    note: item.note || null,
-  }));
+  return items.map((item) => {
+    const product = productsById.get(item.productId);
+    const lotCode = product?.trackExpiry
+      ? normalizeLotCode(item.lotCode)
+      : DEFAULT_LOT_CODE;
+    const expiryDate = parseExpiryDate(item.expiryDate);
+
+    if (product?.trackExpiry && item.type === 'INCREASE') {
+      if (!item.lotCode || lotCode === DEFAULT_LOT_CODE) {
+        throw new ApiError(HttpStatus.BAD_REQUEST, `Sản phẩm ${product.code} yêu cầu mã lô khi tăng tồn`);
+      }
+      if (!expiryDate) {
+        throw new ApiError(HttpStatus.BAD_REQUEST, `Sản phẩm ${product.code} yêu cầu ngày hết hạn khi tăng tồn`);
+      }
+    }
+
+    return {
+      productId: item.productId,
+      lotCode,
+      expiryDate: product?.trackExpiry && item.type === 'INCREASE' ? expiryDate : null,
+      type: item.type,
+      quantity: item.quantity,
+      note: item.note || null,
+    };
+  });
 }
 
 export const stockAdjustmentService = {
@@ -170,9 +198,16 @@ export const stockAdjustmentService = {
         }
 
         if (item.type === 'INCREASE') {
-          await inventoryRepository.increaseStock(doc.warehouseId, item.productId, item.quantity, tx);
+          await inventoryRepository.increaseLot(
+            doc.warehouseId,
+            item.productId,
+            item.lotCode,
+            item.expiryDate,
+            item.quantity,
+            tx
+          );
         } else {
-          const result = await inventoryRepository.decreaseStock(
+          const result = await inventoryRepository.decreaseLotFefo(
             doc.warehouseId,
             item.productId,
             item.quantity,

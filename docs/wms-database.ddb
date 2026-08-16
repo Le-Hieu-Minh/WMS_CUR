@@ -2,7 +2,7 @@
   "author": "WMS_Cur",
   "project": "WMS_Cur",
   "title": "WMS_Cur Database",
-  "date": "2026-07-28T13:04:56.198Z",
+  "date": "2026-08-09T07:09:41.421Z",
   "database": "postgresql",
   "tables": [
     {
@@ -726,7 +726,7 @@
       "color": "#2f6f4e"
     },
     {
-      "id": 63,
+      "id": 65,
       "name": "products",
       "x": 320,
       "y": 620,
@@ -859,6 +859,34 @@
         },
         {
           "id": 59,
+          "name": "track_expiry",
+          "type": "BOOLEAN",
+          "default": "false",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 60,
+          "name": "expiry_alert_days",
+          "type": "INTEGER",
+          "default": "30",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 61,
           "name": "image_url",
           "type": "VARCHAR",
           "default": "",
@@ -872,7 +900,7 @@
           "values": []
         },
         {
-          "id": 60,
+          "id": 62,
           "name": "status",
           "type": "EntityStatus",
           "default": "ACTIVE",
@@ -886,7 +914,7 @@
           "values": []
         },
         {
-          "id": 61,
+          "id": 63,
           "name": "created_at",
           "type": "TIMESTAMPTZ",
           "default": "CURRENT_TIMESTAMP",
@@ -900,7 +928,7 @@
           "values": []
         },
         {
-          "id": 62,
+          "id": 64,
           "name": "updated_at",
           "type": "TIMESTAMPTZ",
           "default": "",
@@ -929,19 +957,26 @@
           "fields": [
             "category"
           ]
+        },
+        {
+          "name": "products_track_expiry_idx",
+          "unique": false,
+          "fields": [
+            "track_expiry"
+          ]
         }
       ],
       "uniqueConstraints": [],
       "color": "#2f6f4e"
     },
     {
-      "id": 75,
+      "id": 77,
       "name": "suppliers",
       "x": 640,
       "y": 620,
       "fields": [
         {
-          "id": 64,
+          "id": 66,
           "name": "id",
           "type": "UUID",
           "default": "",
@@ -955,7 +990,7 @@
           "values": []
         },
         {
-          "id": 65,
+          "id": 67,
           "name": "code",
           "type": "VARCHAR",
           "default": "",
@@ -969,7 +1004,7 @@
           "values": []
         },
         {
-          "id": 66,
+          "id": 68,
           "name": "name",
           "type": "VARCHAR",
           "default": "",
@@ -983,7 +1018,7 @@
           "values": []
         },
         {
-          "id": 67,
+          "id": 69,
           "name": "contact_person",
           "type": "VARCHAR",
           "default": "",
@@ -997,7 +1032,7 @@
           "values": []
         },
         {
-          "id": 68,
+          "id": 70,
           "name": "phone",
           "type": "VARCHAR",
           "default": "",
@@ -1011,7 +1046,7 @@
           "values": []
         },
         {
-          "id": 69,
+          "id": 71,
           "name": "email",
           "type": "VARCHAR",
           "default": "",
@@ -1025,7 +1060,7 @@
           "values": []
         },
         {
-          "id": 70,
+          "id": 72,
           "name": "address",
           "type": "TEXT",
           "default": "",
@@ -1039,7 +1074,7 @@
           "values": []
         },
         {
-          "id": 71,
+          "id": 73,
           "name": "notes",
           "type": "TEXT",
           "default": "",
@@ -1053,7 +1088,7 @@
           "values": []
         },
         {
-          "id": 72,
+          "id": 74,
           "name": "status",
           "type": "EntityStatus",
           "default": "ACTIVE",
@@ -1067,7 +1102,7 @@
           "values": []
         },
         {
-          "id": 73,
+          "id": 75,
           "name": "created_at",
           "type": "TIMESTAMPTZ",
           "default": "CURRENT_TIMESTAMP",
@@ -1081,7 +1116,7 @@
           "values": []
         },
         {
-          "id": 74,
+          "id": 76,
           "name": "updated_at",
           "type": "TIMESTAMPTZ",
           "default": "",
@@ -1109,13 +1144,13 @@
       "color": "#2f6f4e"
     },
     {
-      "id": 87,
+      "id": 89,
       "name": "customers",
       "x": 920,
       "y": 620,
       "fields": [
         {
-          "id": 76,
+          "id": 78,
           "name": "id",
           "type": "UUID",
           "default": "",
@@ -1129,7 +1164,7 @@
           "values": []
         },
         {
-          "id": 77,
+          "id": 79,
           "name": "code",
           "type": "VARCHAR",
           "default": "",
@@ -1143,7 +1178,7 @@
           "values": []
         },
         {
-          "id": 78,
+          "id": 80,
           "name": "name",
           "type": "VARCHAR",
           "default": "",
@@ -1157,7 +1192,7 @@
           "values": []
         },
         {
-          "id": 79,
+          "id": 81,
           "name": "contact_person",
           "type": "VARCHAR",
           "default": "",
@@ -1171,7 +1206,7 @@
           "values": []
         },
         {
-          "id": 80,
+          "id": 82,
           "name": "phone",
           "type": "VARCHAR",
           "default": "",
@@ -1185,7 +1220,7 @@
           "values": []
         },
         {
-          "id": 81,
+          "id": 83,
           "name": "email",
           "type": "VARCHAR",
           "default": "",
@@ -1199,7 +1234,7 @@
           "values": []
         },
         {
-          "id": 82,
+          "id": 84,
           "name": "address",
           "type": "TEXT",
           "default": "",
@@ -1213,7 +1248,7 @@
           "values": []
         },
         {
-          "id": 83,
+          "id": 85,
           "name": "notes",
           "type": "TEXT",
           "default": "",
@@ -1227,7 +1262,7 @@
           "values": []
         },
         {
-          "id": 84,
+          "id": 86,
           "name": "status",
           "type": "EntityStatus",
           "default": "ACTIVE",
@@ -1241,7 +1276,7 @@
           "values": []
         },
         {
-          "id": 85,
+          "id": 87,
           "name": "created_at",
           "type": "TIMESTAMPTZ",
           "default": "CURRENT_TIMESTAMP",
@@ -1255,7 +1290,7 @@
           "values": []
         },
         {
-          "id": 86,
+          "id": 88,
           "name": "updated_at",
           "type": "TIMESTAMPTZ",
           "default": "",
@@ -1283,13 +1318,13 @@
       "color": "#2f6f4e"
     },
     {
-      "id": 94,
+      "id": 96,
       "name": "inventories",
       "x": 320,
       "y": 1100,
       "fields": [
         {
-          "id": 88,
+          "id": 90,
           "name": "id",
           "type": "UUID",
           "default": "",
@@ -1303,7 +1338,7 @@
           "values": []
         },
         {
-          "id": 89,
+          "id": 91,
           "name": "warehouse_id",
           "type": "UUID",
           "default": "",
@@ -1317,7 +1352,7 @@
           "values": []
         },
         {
-          "id": 90,
+          "id": 92,
           "name": "product_id",
           "type": "UUID",
           "default": "",
@@ -1331,7 +1366,7 @@
           "values": []
         },
         {
-          "id": 91,
+          "id": 93,
           "name": "quantity",
           "type": "DECIMAL",
           "default": "0",
@@ -1345,7 +1380,7 @@
           "values": []
         },
         {
-          "id": 92,
+          "id": 94,
           "name": "created_at",
           "type": "TIMESTAMPTZ",
           "default": "CURRENT_TIMESTAMP",
@@ -1359,7 +1394,7 @@
           "values": []
         },
         {
-          "id": 93,
+          "id": 95,
           "name": "updated_at",
           "type": "TIMESTAMPTZ",
           "default": "",
@@ -1402,13 +1437,13 @@
       "color": "#8a5a00"
     },
     {
-      "id": 107,
-      "name": "goods_receipts",
-      "x": 40,
-      "y": 1450,
+      "id": 106,
+      "name": "inventory_lots",
+      "x": 640,
+      "y": 1100,
       "fields": [
         {
-          "id": 95,
+          "id": 97,
           "name": "id",
           "type": "UUID",
           "default": "",
@@ -1422,21 +1457,7 @@
           "values": []
         },
         {
-          "id": 96,
-          "name": "code",
-          "type": "VARCHAR",
-          "default": "",
-          "check": "",
-          "primary": false,
-          "unique": true,
-          "notNull": true,
-          "increment": false,
-          "comment": "",
-          "size": "",
-          "values": []
-        },
-        {
-          "id": 97,
+          "id": 98,
           "name": "warehouse_id",
           "type": "UUID",
           "default": "",
@@ -1450,24 +1471,10 @@
           "values": []
         },
         {
-          "id": 98,
-          "name": "supplier_id",
+          "id": 99,
+          "name": "product_id",
           "type": "UUID",
           "default": "",
-          "check": "",
-          "primary": false,
-          "unique": false,
-          "notNull": false,
-          "increment": false,
-          "comment": "",
-          "size": "",
-          "values": []
-        },
-        {
-          "id": 99,
-          "name": "status",
-          "type": "DocumentStatus",
-          "default": "DRAFT",
           "check": "",
           "primary": false,
           "unique": false,
@@ -1479,9 +1486,9 @@
         },
         {
           "id": 100,
-          "name": "receipt_date",
-          "type": "DATE",
-          "default": "",
+          "name": "lot_code",
+          "type": "VARCHAR",
+          "default": "DEFAULT",
           "check": "",
           "primary": false,
           "unique": false,
@@ -1493,8 +1500,8 @@
         },
         {
           "id": 101,
-          "name": "note",
-          "type": "TEXT",
+          "name": "expiry_date",
+          "type": "DATE",
           "default": "",
           "check": "",
           "primary": false,
@@ -1507,9 +1514,23 @@
         },
         {
           "id": 102,
-          "name": "created_by_id",
-          "type": "UUID",
-          "default": "",
+          "name": "quantity",
+          "type": "DECIMAL",
+          "default": "0",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "15,3",
+          "values": []
+        },
+        {
+          "id": 103,
+          "name": "received_at",
+          "type": "TIMESTAMPTZ",
+          "default": "CURRENT_TIMESTAMP",
           "check": "",
           "primary": false,
           "unique": false,
@@ -1520,35 +1541,7 @@
           "values": []
         },
         {
-          "id": 103,
-          "name": "confirmed_by_id",
-          "type": "UUID",
-          "default": "",
-          "check": "",
-          "primary": false,
-          "unique": false,
-          "notNull": false,
-          "increment": false,
-          "comment": "",
-          "size": "",
-          "values": []
-        },
-        {
           "id": 104,
-          "name": "confirmed_at",
-          "type": "TIMESTAMPTZ",
-          "default": "",
-          "check": "",
-          "primary": false,
-          "unique": false,
-          "notNull": false,
-          "increment": false,
-          "comment": "",
-          "size": "",
-          "values": []
-        },
-        {
-          "id": 105,
           "name": "created_at",
           "type": "TIMESTAMPTZ",
           "default": "CURRENT_TIMESTAMP",
@@ -1562,7 +1555,226 @@
           "values": []
         },
         {
-          "id": 106,
+          "id": 105,
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        }
+      ],
+      "comment": "Stock qty per warehouse+product+lot (HSD/FEFO)",
+      "indices": [
+        {
+          "name": "inventory_lots_warehouse_id_idx",
+          "unique": false,
+          "fields": [
+            "warehouse_id"
+          ]
+        },
+        {
+          "name": "inventory_lots_product_id_idx",
+          "unique": false,
+          "fields": [
+            "product_id"
+          ]
+        },
+        {
+          "name": "inventory_lots_expiry_date_idx",
+          "unique": false,
+          "fields": [
+            "expiry_date"
+          ]
+        },
+        {
+          "name": "inventory_lots_warehouse_id_product_id_idx",
+          "unique": false,
+          "fields": [
+            "warehouse_id",
+            "product_id"
+          ]
+        }
+      ],
+      "uniqueConstraints": [
+        {
+          "name": "inventory_lots_warehouse_id_product_id_lot_code_key",
+          "fields": [
+            "warehouse_id",
+            "product_id",
+            "lot_code"
+          ]
+        }
+      ],
+      "color": "#8a5a00"
+    },
+    {
+      "id": 119,
+      "name": "goods_receipts",
+      "x": 40,
+      "y": 1450,
+      "fields": [
+        {
+          "id": 107,
+          "name": "id",
+          "type": "UUID",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 108,
+          "name": "code",
+          "type": "VARCHAR",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": true,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 109,
+          "name": "warehouse_id",
+          "type": "UUID",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 110,
+          "name": "supplier_id",
+          "type": "UUID",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 111,
+          "name": "status",
+          "type": "DocumentStatus",
+          "default": "DRAFT",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 112,
+          "name": "receipt_date",
+          "type": "DATE",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 113,
+          "name": "note",
+          "type": "TEXT",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 114,
+          "name": "created_by_id",
+          "type": "UUID",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 115,
+          "name": "confirmed_by_id",
+          "type": "UUID",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 116,
+          "name": "confirmed_at",
+          "type": "TIMESTAMPTZ",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 117,
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "default": "CURRENT_TIMESTAMP",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 118,
           "name": "updated_at",
           "type": "TIMESTAMPTZ",
           "default": "",
@@ -1618,13 +1830,13 @@
       "color": "#6b3fa0"
     },
     {
-      "id": 116,
+      "id": 130,
       "name": "goods_receipt_items",
       "x": 360,
       "y": 1450,
       "fields": [
         {
-          "id": 108,
+          "id": 120,
           "name": "id",
           "type": "UUID",
           "default": "",
@@ -1638,7 +1850,7 @@
           "values": []
         },
         {
-          "id": 109,
+          "id": 121,
           "name": "goods_receipt_id",
           "type": "UUID",
           "default": "",
@@ -1652,7 +1864,7 @@
           "values": []
         },
         {
-          "id": 110,
+          "id": 122,
           "name": "product_id",
           "type": "UUID",
           "default": "",
@@ -1666,7 +1878,35 @@
           "values": []
         },
         {
-          "id": 111,
+          "id": 123,
+          "name": "lot_code",
+          "type": "VARCHAR",
+          "default": "DEFAULT",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 124,
+          "name": "expiry_date",
+          "type": "DATE",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 125,
           "name": "quantity",
           "type": "DECIMAL",
           "default": "",
@@ -1680,7 +1920,7 @@
           "values": []
         },
         {
-          "id": 112,
+          "id": 126,
           "name": "unit_cost",
           "type": "DECIMAL",
           "default": "0",
@@ -1694,7 +1934,7 @@
           "values": []
         },
         {
-          "id": 113,
+          "id": 127,
           "name": "note",
           "type": "TEXT",
           "default": "",
@@ -1708,7 +1948,7 @@
           "values": []
         },
         {
-          "id": 114,
+          "id": 128,
           "name": "created_at",
           "type": "TIMESTAMPTZ",
           "default": "CURRENT_TIMESTAMP",
@@ -1722,7 +1962,7 @@
           "values": []
         },
         {
-          "id": 115,
+          "id": 129,
           "name": "updated_at",
           "type": "TIMESTAMPTZ",
           "default": "",
@@ -1757,13 +1997,13 @@
       "color": "#6b3fa0"
     },
     {
-      "id": 129,
+      "id": 143,
       "name": "goods_issues",
       "x": 680,
       "y": 1450,
       "fields": [
         {
-          "id": 117,
+          "id": 131,
           "name": "id",
           "type": "UUID",
           "default": "",
@@ -1777,7 +2017,7 @@
           "values": []
         },
         {
-          "id": 118,
+          "id": 132,
           "name": "code",
           "type": "VARCHAR",
           "default": "",
@@ -1791,7 +2031,7 @@
           "values": []
         },
         {
-          "id": 119,
+          "id": 133,
           "name": "warehouse_id",
           "type": "UUID",
           "default": "",
@@ -1805,7 +2045,7 @@
           "values": []
         },
         {
-          "id": 120,
+          "id": 134,
           "name": "customer_id",
           "type": "UUID",
           "default": "",
@@ -1819,7 +2059,7 @@
           "values": []
         },
         {
-          "id": 121,
+          "id": 135,
           "name": "status",
           "type": "DocumentStatus",
           "default": "DRAFT",
@@ -1833,7 +2073,7 @@
           "values": []
         },
         {
-          "id": 122,
+          "id": 136,
           "name": "issue_date",
           "type": "DATE",
           "default": "",
@@ -1847,7 +2087,7 @@
           "values": []
         },
         {
-          "id": 123,
+          "id": 137,
           "name": "note",
           "type": "TEXT",
           "default": "",
@@ -1861,7 +2101,7 @@
           "values": []
         },
         {
-          "id": 124,
+          "id": 138,
           "name": "created_by_id",
           "type": "UUID",
           "default": "",
@@ -1875,7 +2115,7 @@
           "values": []
         },
         {
-          "id": 125,
+          "id": 139,
           "name": "confirmed_by_id",
           "type": "UUID",
           "default": "",
@@ -1889,7 +2129,7 @@
           "values": []
         },
         {
-          "id": 126,
+          "id": 140,
           "name": "confirmed_at",
           "type": "TIMESTAMPTZ",
           "default": "",
@@ -1903,7 +2143,7 @@
           "values": []
         },
         {
-          "id": 127,
+          "id": 141,
           "name": "created_at",
           "type": "TIMESTAMPTZ",
           "default": "CURRENT_TIMESTAMP",
@@ -1917,7 +2157,7 @@
           "values": []
         },
         {
-          "id": 128,
+          "id": 142,
           "name": "updated_at",
           "type": "TIMESTAMPTZ",
           "default": "",
@@ -1973,13 +2213,13 @@
       "color": "#a03f3f"
     },
     {
-      "id": 138,
+      "id": 152,
       "name": "goods_issue_items",
       "x": 1000,
       "y": 1450,
       "fields": [
         {
-          "id": 130,
+          "id": 144,
           "name": "id",
           "type": "UUID",
           "default": "",
@@ -1993,7 +2233,7 @@
           "values": []
         },
         {
-          "id": 131,
+          "id": 145,
           "name": "goods_issue_id",
           "type": "UUID",
           "default": "",
@@ -2007,7 +2247,7 @@
           "values": []
         },
         {
-          "id": 132,
+          "id": 146,
           "name": "product_id",
           "type": "UUID",
           "default": "",
@@ -2021,7 +2261,7 @@
           "values": []
         },
         {
-          "id": 133,
+          "id": 147,
           "name": "quantity",
           "type": "DECIMAL",
           "default": "",
@@ -2035,7 +2275,7 @@
           "values": []
         },
         {
-          "id": 134,
+          "id": 148,
           "name": "unit_price",
           "type": "DECIMAL",
           "default": "0",
@@ -2049,7 +2289,7 @@
           "values": []
         },
         {
-          "id": 135,
+          "id": 149,
           "name": "note",
           "type": "TEXT",
           "default": "",
@@ -2063,7 +2303,7 @@
           "values": []
         },
         {
-          "id": 136,
+          "id": 150,
           "name": "created_at",
           "type": "TIMESTAMPTZ",
           "default": "CURRENT_TIMESTAMP",
@@ -2077,7 +2317,7 @@
           "values": []
         },
         {
-          "id": 137,
+          "id": 151,
           "name": "updated_at",
           "type": "TIMESTAMPTZ",
           "default": "",
@@ -2112,13 +2352,13 @@
       "color": "#a03f3f"
     },
     {
-      "id": 150,
-      "name": "stock_takes",
-      "x": 40,
-      "y": 2050,
+      "id": 158,
+      "name": "goods_issue_item_lots",
+      "x": 1320,
+      "y": 1450,
       "fields": [
         {
-          "id": 139,
+          "id": 153,
           "name": "id",
           "type": "UUID",
           "default": "",
@@ -2132,7 +2372,104 @@
           "values": []
         },
         {
-          "id": 140,
+          "id": 154,
+          "name": "goods_issue_item_id",
+          "type": "UUID",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 155,
+          "name": "inventory_lot_id",
+          "type": "UUID",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 156,
+          "name": "quantity",
+          "type": "DECIMAL",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "15,3",
+          "values": []
+        },
+        {
+          "id": 157,
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "default": "CURRENT_TIMESTAMP",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        }
+      ],
+      "comment": "FEFO lot allocation on confirm",
+      "indices": [
+        {
+          "name": "goods_issue_item_lots_goods_issue_item_id_idx",
+          "unique": false,
+          "fields": [
+            "goods_issue_item_id"
+          ]
+        },
+        {
+          "name": "goods_issue_item_lots_inventory_lot_id_idx",
+          "unique": false,
+          "fields": [
+            "inventory_lot_id"
+          ]
+        }
+      ],
+      "uniqueConstraints": [],
+      "color": "#a03f3f"
+    },
+    {
+      "id": 170,
+      "name": "stock_takes",
+      "x": 40,
+      "y": 2050,
+      "fields": [
+        {
+          "id": 159,
+          "name": "id",
+          "type": "UUID",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 160,
           "name": "code",
           "type": "VARCHAR",
           "default": "",
@@ -2146,7 +2483,7 @@
           "values": []
         },
         {
-          "id": 141,
+          "id": 161,
           "name": "warehouse_id",
           "type": "UUID",
           "default": "",
@@ -2160,7 +2497,7 @@
           "values": []
         },
         {
-          "id": 142,
+          "id": 162,
           "name": "status",
           "type": "DocumentStatus",
           "default": "DRAFT",
@@ -2174,7 +2511,7 @@
           "values": []
         },
         {
-          "id": 143,
+          "id": 163,
           "name": "take_date",
           "type": "DATE",
           "default": "",
@@ -2188,7 +2525,7 @@
           "values": []
         },
         {
-          "id": 144,
+          "id": 164,
           "name": "note",
           "type": "TEXT",
           "default": "",
@@ -2202,7 +2539,7 @@
           "values": []
         },
         {
-          "id": 145,
+          "id": 165,
           "name": "created_by_id",
           "type": "UUID",
           "default": "",
@@ -2216,7 +2553,7 @@
           "values": []
         },
         {
-          "id": 146,
+          "id": 166,
           "name": "confirmed_by_id",
           "type": "UUID",
           "default": "",
@@ -2230,7 +2567,7 @@
           "values": []
         },
         {
-          "id": 147,
+          "id": 167,
           "name": "confirmed_at",
           "type": "TIMESTAMPTZ",
           "default": "",
@@ -2244,7 +2581,7 @@
           "values": []
         },
         {
-          "id": 148,
+          "id": 168,
           "name": "created_at",
           "type": "TIMESTAMPTZ",
           "default": "CURRENT_TIMESTAMP",
@@ -2258,7 +2595,7 @@
           "values": []
         },
         {
-          "id": 149,
+          "id": 169,
           "name": "updated_at",
           "type": "TIMESTAMPTZ",
           "default": "",
@@ -2307,13 +2644,13 @@
       "color": "#3f6ba0"
     },
     {
-      "id": 159,
+      "id": 181,
       "name": "stock_take_items",
       "x": 360,
       "y": 2050,
       "fields": [
         {
-          "id": 151,
+          "id": 171,
           "name": "id",
           "type": "UUID",
           "default": "",
@@ -2327,7 +2664,7 @@
           "values": []
         },
         {
-          "id": 152,
+          "id": 172,
           "name": "stock_take_id",
           "type": "UUID",
           "default": "",
@@ -2341,7 +2678,7 @@
           "values": []
         },
         {
-          "id": 153,
+          "id": 173,
           "name": "product_id",
           "type": "UUID",
           "default": "",
@@ -2355,7 +2692,35 @@
           "values": []
         },
         {
-          "id": 154,
+          "id": 174,
+          "name": "lot_code",
+          "type": "VARCHAR",
+          "default": "DEFAULT",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 175,
+          "name": "expiry_date",
+          "type": "DATE",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 176,
           "name": "system_qty",
           "type": "DECIMAL",
           "default": "",
@@ -2369,364 +2734,8 @@
           "values": []
         },
         {
-          "id": 155,
-          "name": "counted_qty",
-          "type": "DECIMAL",
-          "default": "",
-          "check": "",
-          "primary": false,
-          "unique": false,
-          "notNull": true,
-          "increment": false,
-          "comment": "",
-          "size": "15,3",
-          "values": []
-        },
-        {
-          "id": 156,
-          "name": "note",
-          "type": "TEXT",
-          "default": "",
-          "check": "",
-          "primary": false,
-          "unique": false,
-          "notNull": false,
-          "increment": false,
-          "comment": "",
-          "size": "",
-          "values": []
-        },
-        {
-          "id": 157,
-          "name": "created_at",
-          "type": "TIMESTAMPTZ",
-          "default": "CURRENT_TIMESTAMP",
-          "check": "",
-          "primary": false,
-          "unique": false,
-          "notNull": true,
-          "increment": false,
-          "comment": "",
-          "size": "",
-          "values": []
-        },
-        {
-          "id": 158,
-          "name": "updated_at",
-          "type": "TIMESTAMPTZ",
-          "default": "",
-          "check": "",
-          "primary": false,
-          "unique": false,
-          "notNull": true,
-          "increment": false,
-          "comment": "",
-          "size": "",
-          "values": []
-        }
-      ],
-      "comment": "Counted vs system qty",
-      "indices": [
-        {
-          "name": "stock_take_items_stock_take_id_idx",
-          "unique": false,
-          "fields": [
-            "stock_take_id"
-          ]
-        },
-        {
-          "name": "stock_take_items_product_id_idx",
-          "unique": false,
-          "fields": [
-            "product_id"
-          ]
-        }
-      ],
-      "uniqueConstraints": [
-        {
-          "name": "stock_take_items_stock_take_id_product_id_key",
-          "fields": [
-            "stock_take_id",
-            "product_id"
-          ]
-        }
-      ],
-      "color": "#3f6ba0"
-    },
-    {
-      "id": 172,
-      "name": "stock_adjustments",
-      "x": 680,
-      "y": 2050,
-      "fields": [
-        {
-          "id": 160,
-          "name": "id",
-          "type": "UUID",
-          "default": "",
-          "check": "",
-          "primary": true,
-          "unique": false,
-          "notNull": true,
-          "increment": false,
-          "comment": "",
-          "size": "",
-          "values": []
-        },
-        {
-          "id": 161,
-          "name": "code",
-          "type": "VARCHAR",
-          "default": "",
-          "check": "",
-          "primary": false,
-          "unique": true,
-          "notNull": true,
-          "increment": false,
-          "comment": "",
-          "size": "",
-          "values": []
-        },
-        {
-          "id": 162,
-          "name": "warehouse_id",
-          "type": "UUID",
-          "default": "",
-          "check": "",
-          "primary": false,
-          "unique": false,
-          "notNull": true,
-          "increment": false,
-          "comment": "",
-          "size": "",
-          "values": []
-        },
-        {
-          "id": 163,
-          "name": "status",
-          "type": "DocumentStatus",
-          "default": "DRAFT",
-          "check": "",
-          "primary": false,
-          "unique": false,
-          "notNull": true,
-          "increment": false,
-          "comment": "",
-          "size": "",
-          "values": []
-        },
-        {
-          "id": 164,
-          "name": "adjust_date",
-          "type": "DATE",
-          "default": "",
-          "check": "",
-          "primary": false,
-          "unique": false,
-          "notNull": true,
-          "increment": false,
-          "comment": "",
-          "size": "",
-          "values": []
-        },
-        {
-          "id": 165,
-          "name": "reason",
-          "type": "TEXT",
-          "default": "",
-          "check": "",
-          "primary": false,
-          "unique": false,
-          "notNull": true,
-          "increment": false,
-          "comment": "",
-          "size": "",
-          "values": []
-        },
-        {
-          "id": 166,
-          "name": "note",
-          "type": "TEXT",
-          "default": "",
-          "check": "",
-          "primary": false,
-          "unique": false,
-          "notNull": false,
-          "increment": false,
-          "comment": "",
-          "size": "",
-          "values": []
-        },
-        {
-          "id": 167,
-          "name": "created_by_id",
-          "type": "UUID",
-          "default": "",
-          "check": "",
-          "primary": false,
-          "unique": false,
-          "notNull": true,
-          "increment": false,
-          "comment": "",
-          "size": "",
-          "values": []
-        },
-        {
-          "id": 168,
-          "name": "confirmed_by_id",
-          "type": "UUID",
-          "default": "",
-          "check": "",
-          "primary": false,
-          "unique": false,
-          "notNull": false,
-          "increment": false,
-          "comment": "",
-          "size": "",
-          "values": []
-        },
-        {
-          "id": 169,
-          "name": "confirmed_at",
-          "type": "TIMESTAMPTZ",
-          "default": "",
-          "check": "",
-          "primary": false,
-          "unique": false,
-          "notNull": false,
-          "increment": false,
-          "comment": "",
-          "size": "",
-          "values": []
-        },
-        {
-          "id": 170,
-          "name": "created_at",
-          "type": "TIMESTAMPTZ",
-          "default": "CURRENT_TIMESTAMP",
-          "check": "",
-          "primary": false,
-          "unique": false,
-          "notNull": true,
-          "increment": false,
-          "comment": "",
-          "size": "",
-          "values": []
-        },
-        {
-          "id": 171,
-          "name": "updated_at",
-          "type": "TIMESTAMPTZ",
-          "default": "",
-          "check": "",
-          "primary": false,
-          "unique": false,
-          "notNull": true,
-          "increment": false,
-          "comment": "",
-          "size": "",
-          "values": []
-        }
-      ],
-      "comment": "Manual stock adjustments",
-      "indices": [
-        {
-          "name": "stock_adjustments_status_idx",
-          "unique": false,
-          "fields": [
-            "status"
-          ]
-        },
-        {
-          "name": "stock_adjustments_warehouse_id_idx",
-          "unique": false,
-          "fields": [
-            "warehouse_id"
-          ]
-        },
-        {
-          "name": "stock_adjustments_adjust_date_idx",
-          "unique": false,
-          "fields": [
-            "adjust_date"
-          ]
-        },
-        {
-          "name": "stock_adjustments_created_by_id_idx",
-          "unique": false,
-          "fields": [
-            "created_by_id"
-          ]
-        }
-      ],
-      "uniqueConstraints": [],
-      "color": "#a06b3f"
-    },
-    {
-      "id": 181,
-      "name": "stock_adjustment_items",
-      "x": 1000,
-      "y": 2050,
-      "fields": [
-        {
-          "id": 173,
-          "name": "id",
-          "type": "UUID",
-          "default": "",
-          "check": "",
-          "primary": true,
-          "unique": false,
-          "notNull": true,
-          "increment": false,
-          "comment": "",
-          "size": "",
-          "values": []
-        },
-        {
-          "id": 174,
-          "name": "stock_adjustment_id",
-          "type": "UUID",
-          "default": "",
-          "check": "",
-          "primary": false,
-          "unique": false,
-          "notNull": true,
-          "increment": false,
-          "comment": "",
-          "size": "",
-          "values": []
-        },
-        {
-          "id": 175,
-          "name": "product_id",
-          "type": "UUID",
-          "default": "",
-          "check": "",
-          "primary": false,
-          "unique": false,
-          "notNull": true,
-          "increment": false,
-          "comment": "",
-          "size": "",
-          "values": []
-        },
-        {
-          "id": 176,
-          "name": "type",
-          "type": "AdjustmentType",
-          "default": "",
-          "check": "",
-          "primary": false,
-          "unique": false,
-          "notNull": true,
-          "increment": false,
-          "comment": "",
-          "size": "",
-          "values": []
-        },
-        {
           "id": 177,
-          "name": "quantity",
+          "name": "counted_qty",
           "type": "DECIMAL",
           "default": "",
           "check": "",
@@ -2781,6 +2790,391 @@
           "values": []
         }
       ],
+      "comment": "Counted vs system qty",
+      "indices": [
+        {
+          "name": "stock_take_items_stock_take_id_idx",
+          "unique": false,
+          "fields": [
+            "stock_take_id"
+          ]
+        },
+        {
+          "name": "stock_take_items_product_id_idx",
+          "unique": false,
+          "fields": [
+            "product_id"
+          ]
+        }
+      ],
+      "uniqueConstraints": [
+        {
+          "name": "stock_take_items_stock_take_id_product_id_lot_code_key",
+          "fields": [
+            "stock_take_id",
+            "product_id",
+            "lot_code"
+          ]
+        }
+      ],
+      "color": "#3f6ba0"
+    },
+    {
+      "id": 194,
+      "name": "stock_adjustments",
+      "x": 680,
+      "y": 2050,
+      "fields": [
+        {
+          "id": 182,
+          "name": "id",
+          "type": "UUID",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 183,
+          "name": "code",
+          "type": "VARCHAR",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": true,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 184,
+          "name": "warehouse_id",
+          "type": "UUID",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 185,
+          "name": "status",
+          "type": "DocumentStatus",
+          "default": "DRAFT",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 186,
+          "name": "adjust_date",
+          "type": "DATE",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 187,
+          "name": "reason",
+          "type": "TEXT",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 188,
+          "name": "note",
+          "type": "TEXT",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 189,
+          "name": "created_by_id",
+          "type": "UUID",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 190,
+          "name": "confirmed_by_id",
+          "type": "UUID",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 191,
+          "name": "confirmed_at",
+          "type": "TIMESTAMPTZ",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 192,
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "default": "CURRENT_TIMESTAMP",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 193,
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        }
+      ],
+      "comment": "Manual stock adjustments",
+      "indices": [
+        {
+          "name": "stock_adjustments_status_idx",
+          "unique": false,
+          "fields": [
+            "status"
+          ]
+        },
+        {
+          "name": "stock_adjustments_warehouse_id_idx",
+          "unique": false,
+          "fields": [
+            "warehouse_id"
+          ]
+        },
+        {
+          "name": "stock_adjustments_adjust_date_idx",
+          "unique": false,
+          "fields": [
+            "adjust_date"
+          ]
+        },
+        {
+          "name": "stock_adjustments_created_by_id_idx",
+          "unique": false,
+          "fields": [
+            "created_by_id"
+          ]
+        }
+      ],
+      "uniqueConstraints": [],
+      "color": "#a06b3f"
+    },
+    {
+      "id": 205,
+      "name": "stock_adjustment_items",
+      "x": 1000,
+      "y": 2050,
+      "fields": [
+        {
+          "id": 195,
+          "name": "id",
+          "type": "UUID",
+          "default": "",
+          "check": "",
+          "primary": true,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 196,
+          "name": "stock_adjustment_id",
+          "type": "UUID",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 197,
+          "name": "product_id",
+          "type": "UUID",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 198,
+          "name": "lot_code",
+          "type": "VARCHAR",
+          "default": "DEFAULT",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 199,
+          "name": "expiry_date",
+          "type": "DATE",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 200,
+          "name": "type",
+          "type": "AdjustmentType",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 201,
+          "name": "quantity",
+          "type": "DECIMAL",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "15,3",
+          "values": []
+        },
+        {
+          "id": 202,
+          "name": "note",
+          "type": "TEXT",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": false,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 203,
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "default": "CURRENT_TIMESTAMP",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        },
+        {
+          "id": 204,
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ",
+          "default": "",
+          "check": "",
+          "primary": false,
+          "unique": false,
+          "notNull": true,
+          "increment": false,
+          "comment": "",
+          "size": "",
+          "values": []
+        }
+      ],
       "comment": "Increase/Decrease lines",
       "indices": [
         {
@@ -2800,23 +3194,24 @@
       ],
       "uniqueConstraints": [
         {
-          "name": "stock_adjustment_items_stock_adjustment_id_product_id_key",
+          "name": "stock_adjustment_items_stock_adjustment_id_product_id_lot_code_key",
           "fields": [
             "stock_adjustment_id",
-            "product_id"
+            "product_id",
+            "lot_code"
           ]
         }
       ],
       "color": "#a06b3f"
     },
     {
-      "id": 194,
+      "id": 218,
       "name": "audit_logs",
       "x": 1280,
       "y": 40,
       "fields": [
         {
-          "id": 182,
+          "id": 206,
           "name": "id",
           "type": "UUID",
           "default": "",
@@ -2830,7 +3225,7 @@
           "values": []
         },
         {
-          "id": 183,
+          "id": 207,
           "name": "user_id",
           "type": "UUID",
           "default": "",
@@ -2844,7 +3239,7 @@
           "values": []
         },
         {
-          "id": 184,
+          "id": 208,
           "name": "action",
           "type": "VARCHAR",
           "default": "",
@@ -2858,7 +3253,7 @@
           "values": []
         },
         {
-          "id": 185,
+          "id": 209,
           "name": "module",
           "type": "VARCHAR",
           "default": "",
@@ -2872,7 +3267,7 @@
           "values": []
         },
         {
-          "id": 186,
+          "id": 210,
           "name": "entity_type",
           "type": "VARCHAR",
           "default": "",
@@ -2886,7 +3281,7 @@
           "values": []
         },
         {
-          "id": 187,
+          "id": 211,
           "name": "entity_id",
           "type": "VARCHAR",
           "default": "",
@@ -2900,7 +3295,7 @@
           "values": []
         },
         {
-          "id": 188,
+          "id": 212,
           "name": "description",
           "type": "TEXT",
           "default": "",
@@ -2914,7 +3309,7 @@
           "values": []
         },
         {
-          "id": 189,
+          "id": 213,
           "name": "old_data",
           "type": "JSONB",
           "default": "",
@@ -2928,7 +3323,7 @@
           "values": []
         },
         {
-          "id": 190,
+          "id": 214,
           "name": "new_data",
           "type": "JSONB",
           "default": "",
@@ -2942,7 +3337,7 @@
           "values": []
         },
         {
-          "id": 191,
+          "id": 215,
           "name": "ip_address",
           "type": "VARCHAR",
           "default": "",
@@ -2956,7 +3351,7 @@
           "values": []
         },
         {
-          "id": 192,
+          "id": 216,
           "name": "user_agent",
           "type": "TEXT",
           "default": "",
@@ -2970,7 +3365,7 @@
           "values": []
         },
         {
-          "id": 193,
+          "id": 217,
           "name": "created_at",
           "type": "TIMESTAMPTZ",
           "default": "CURRENT_TIMESTAMP",
@@ -3028,7 +3423,7 @@
   ],
   "relationships": [
     {
-      "id": 195,
+      "id": 219,
       "name": "fk_role_permissions_role",
       "startTableId": 16,
       "startFieldId": 14,
@@ -3039,7 +3434,7 @@
       "deleteConstraint": "Cascade"
     },
     {
-      "id": 196,
+      "id": 220,
       "name": "fk_role_permissions_permission",
       "startTableId": 16,
       "startFieldId": 15,
@@ -3050,7 +3445,7 @@
       "deleteConstraint": "Cascade"
     },
     {
-      "id": 197,
+      "id": 221,
       "name": "fk_users_role",
       "startTableId": 29,
       "startFieldId": 23,
@@ -3061,7 +3456,7 @@
       "deleteConstraint": "Restrict"
     },
     {
-      "id": 198,
+      "id": 222,
       "name": "fk_refresh_tokens_user",
       "startTableId": 38,
       "startFieldId": 31,
@@ -3072,274 +3467,318 @@
       "deleteConstraint": "Cascade"
     },
     {
-      "id": 199,
-      "name": "fk_inventories_warehouse",
-      "startTableId": 94,
-      "startFieldId": 89,
-      "endTableId": 49,
-      "endFieldId": 39,
-      "cardinality": "many_to_one",
-      "updateConstraint": "No action",
-      "deleteConstraint": "Restrict"
-    },
-    {
-      "id": 200,
-      "name": "fk_inventories_product",
-      "startTableId": 94,
-      "startFieldId": 90,
-      "endTableId": 63,
-      "endFieldId": 50,
-      "cardinality": "many_to_one",
-      "updateConstraint": "No action",
-      "deleteConstraint": "Restrict"
-    },
-    {
-      "id": 201,
-      "name": "fk_goods_receipts_warehouse",
-      "startTableId": 107,
-      "startFieldId": 97,
-      "endTableId": 49,
-      "endFieldId": 39,
-      "cardinality": "many_to_one",
-      "updateConstraint": "No action",
-      "deleteConstraint": "Restrict"
-    },
-    {
-      "id": 202,
-      "name": "fk_goods_receipts_supplier",
-      "startTableId": 107,
-      "startFieldId": 98,
-      "endTableId": 75,
-      "endFieldId": 64,
-      "cardinality": "many_to_one",
-      "updateConstraint": "No action",
-      "deleteConstraint": "Restrict"
-    },
-    {
-      "id": 203,
-      "name": "fk_goods_receipts_created_by",
-      "startTableId": 107,
-      "startFieldId": 102,
-      "endTableId": 29,
-      "endFieldId": 17,
-      "cardinality": "many_to_one",
-      "updateConstraint": "No action",
-      "deleteConstraint": "Restrict"
-    },
-    {
-      "id": 204,
-      "name": "fk_goods_receipts_confirmed_by",
-      "startTableId": 107,
-      "startFieldId": 103,
-      "endTableId": 29,
-      "endFieldId": 17,
-      "cardinality": "many_to_one",
-      "updateConstraint": "No action",
-      "deleteConstraint": "Restrict"
-    },
-    {
-      "id": 205,
-      "name": "fk_goods_receipt_items_receipt",
-      "startTableId": 116,
-      "startFieldId": 109,
-      "endTableId": 107,
-      "endFieldId": 95,
-      "cardinality": "many_to_one",
-      "updateConstraint": "No action",
-      "deleteConstraint": "Cascade"
-    },
-    {
-      "id": 206,
-      "name": "fk_goods_receipt_items_product",
-      "startTableId": 116,
-      "startFieldId": 110,
-      "endTableId": 63,
-      "endFieldId": 50,
-      "cardinality": "many_to_one",
-      "updateConstraint": "No action",
-      "deleteConstraint": "Restrict"
-    },
-    {
-      "id": 207,
-      "name": "fk_goods_issues_warehouse",
-      "startTableId": 129,
-      "startFieldId": 119,
-      "endTableId": 49,
-      "endFieldId": 39,
-      "cardinality": "many_to_one",
-      "updateConstraint": "No action",
-      "deleteConstraint": "Restrict"
-    },
-    {
-      "id": 208,
-      "name": "fk_goods_issues_customer",
-      "startTableId": 129,
-      "startFieldId": 120,
-      "endTableId": 87,
-      "endFieldId": 76,
-      "cardinality": "many_to_one",
-      "updateConstraint": "No action",
-      "deleteConstraint": "Restrict"
-    },
-    {
-      "id": 209,
-      "name": "fk_goods_issues_created_by",
-      "startTableId": 129,
-      "startFieldId": 124,
-      "endTableId": 29,
-      "endFieldId": 17,
-      "cardinality": "many_to_one",
-      "updateConstraint": "No action",
-      "deleteConstraint": "Restrict"
-    },
-    {
-      "id": 210,
-      "name": "fk_goods_issues_confirmed_by",
-      "startTableId": 129,
-      "startFieldId": 125,
-      "endTableId": 29,
-      "endFieldId": 17,
-      "cardinality": "many_to_one",
-      "updateConstraint": "No action",
-      "deleteConstraint": "Restrict"
-    },
-    {
-      "id": 211,
-      "name": "fk_goods_issue_items_issue",
-      "startTableId": 138,
-      "startFieldId": 131,
-      "endTableId": 129,
-      "endFieldId": 117,
-      "cardinality": "many_to_one",
-      "updateConstraint": "No action",
-      "deleteConstraint": "Cascade"
-    },
-    {
-      "id": 212,
-      "name": "fk_goods_issue_items_product",
-      "startTableId": 138,
-      "startFieldId": 132,
-      "endTableId": 63,
-      "endFieldId": 50,
-      "cardinality": "many_to_one",
-      "updateConstraint": "No action",
-      "deleteConstraint": "Restrict"
-    },
-    {
-      "id": 213,
-      "name": "fk_stock_takes_warehouse",
-      "startTableId": 150,
-      "startFieldId": 141,
-      "endTableId": 49,
-      "endFieldId": 39,
-      "cardinality": "many_to_one",
-      "updateConstraint": "No action",
-      "deleteConstraint": "Restrict"
-    },
-    {
-      "id": 214,
-      "name": "fk_stock_takes_created_by",
-      "startTableId": 150,
-      "startFieldId": 145,
-      "endTableId": 29,
-      "endFieldId": 17,
-      "cardinality": "many_to_one",
-      "updateConstraint": "No action",
-      "deleteConstraint": "Restrict"
-    },
-    {
-      "id": 215,
-      "name": "fk_stock_takes_confirmed_by",
-      "startTableId": 150,
-      "startFieldId": 146,
-      "endTableId": 29,
-      "endFieldId": 17,
-      "cardinality": "many_to_one",
-      "updateConstraint": "No action",
-      "deleteConstraint": "Restrict"
-    },
-    {
-      "id": 216,
-      "name": "fk_stock_take_items_take",
-      "startTableId": 159,
-      "startFieldId": 152,
-      "endTableId": 150,
-      "endFieldId": 139,
-      "cardinality": "many_to_one",
-      "updateConstraint": "No action",
-      "deleteConstraint": "Cascade"
-    },
-    {
-      "id": 217,
-      "name": "fk_stock_take_items_product",
-      "startTableId": 159,
-      "startFieldId": 153,
-      "endTableId": 63,
-      "endFieldId": 50,
-      "cardinality": "many_to_one",
-      "updateConstraint": "No action",
-      "deleteConstraint": "Restrict"
-    },
-    {
-      "id": 218,
-      "name": "fk_stock_adjustments_warehouse",
-      "startTableId": 172,
-      "startFieldId": 162,
-      "endTableId": 49,
-      "endFieldId": 39,
-      "cardinality": "many_to_one",
-      "updateConstraint": "No action",
-      "deleteConstraint": "Restrict"
-    },
-    {
-      "id": 219,
-      "name": "fk_stock_adjustments_created_by",
-      "startTableId": 172,
-      "startFieldId": 167,
-      "endTableId": 29,
-      "endFieldId": 17,
-      "cardinality": "many_to_one",
-      "updateConstraint": "No action",
-      "deleteConstraint": "Restrict"
-    },
-    {
-      "id": 220,
-      "name": "fk_stock_adjustments_confirmed_by",
-      "startTableId": 172,
-      "startFieldId": 168,
-      "endTableId": 29,
-      "endFieldId": 17,
-      "cardinality": "many_to_one",
-      "updateConstraint": "No action",
-      "deleteConstraint": "Restrict"
-    },
-    {
-      "id": 221,
-      "name": "fk_stock_adjustment_items_adj",
-      "startTableId": 181,
-      "startFieldId": 174,
-      "endTableId": 172,
-      "endFieldId": 160,
-      "cardinality": "many_to_one",
-      "updateConstraint": "No action",
-      "deleteConstraint": "Cascade"
-    },
-    {
-      "id": 222,
-      "name": "fk_stock_adjustment_items_product",
-      "startTableId": 181,
-      "startFieldId": 175,
-      "endTableId": 63,
-      "endFieldId": 50,
-      "cardinality": "many_to_one",
-      "updateConstraint": "No action",
-      "deleteConstraint": "Restrict"
-    },
-    {
       "id": 223,
-      "name": "fk_audit_logs_user",
+      "name": "fk_inventories_warehouse",
+      "startTableId": 96,
+      "startFieldId": 91,
+      "endTableId": 49,
+      "endFieldId": 39,
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Restrict"
+    },
+    {
+      "id": 224,
+      "name": "fk_inventories_product",
+      "startTableId": 96,
+      "startFieldId": 92,
+      "endTableId": 65,
+      "endFieldId": 50,
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Restrict"
+    },
+    {
+      "id": 225,
+      "name": "fk_inventory_lots_warehouse",
+      "startTableId": 106,
+      "startFieldId": 98,
+      "endTableId": 49,
+      "endFieldId": 39,
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Restrict"
+    },
+    {
+      "id": 226,
+      "name": "fk_inventory_lots_product",
+      "startTableId": 106,
+      "startFieldId": 99,
+      "endTableId": 65,
+      "endFieldId": 50,
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Restrict"
+    },
+    {
+      "id": 227,
+      "name": "fk_goods_receipts_warehouse",
+      "startTableId": 119,
+      "startFieldId": 109,
+      "endTableId": 49,
+      "endFieldId": 39,
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Restrict"
+    },
+    {
+      "id": 228,
+      "name": "fk_goods_receipts_supplier",
+      "startTableId": 119,
+      "startFieldId": 110,
+      "endTableId": 77,
+      "endFieldId": 66,
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Restrict"
+    },
+    {
+      "id": 229,
+      "name": "fk_goods_receipts_created_by",
+      "startTableId": 119,
+      "startFieldId": 114,
+      "endTableId": 29,
+      "endFieldId": 17,
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Restrict"
+    },
+    {
+      "id": 230,
+      "name": "fk_goods_receipts_confirmed_by",
+      "startTableId": 119,
+      "startFieldId": 115,
+      "endTableId": 29,
+      "endFieldId": 17,
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Restrict"
+    },
+    {
+      "id": 231,
+      "name": "fk_goods_receipt_items_receipt",
+      "startTableId": 130,
+      "startFieldId": 121,
+      "endTableId": 119,
+      "endFieldId": 107,
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Cascade"
+    },
+    {
+      "id": 232,
+      "name": "fk_goods_receipt_items_product",
+      "startTableId": 130,
+      "startFieldId": 122,
+      "endTableId": 65,
+      "endFieldId": 50,
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Restrict"
+    },
+    {
+      "id": 233,
+      "name": "fk_goods_issues_warehouse",
+      "startTableId": 143,
+      "startFieldId": 133,
+      "endTableId": 49,
+      "endFieldId": 39,
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Restrict"
+    },
+    {
+      "id": 234,
+      "name": "fk_goods_issues_customer",
+      "startTableId": 143,
+      "startFieldId": 134,
+      "endTableId": 89,
+      "endFieldId": 78,
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Restrict"
+    },
+    {
+      "id": 235,
+      "name": "fk_goods_issues_created_by",
+      "startTableId": 143,
+      "startFieldId": 138,
+      "endTableId": 29,
+      "endFieldId": 17,
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Restrict"
+    },
+    {
+      "id": 236,
+      "name": "fk_goods_issues_confirmed_by",
+      "startTableId": 143,
+      "startFieldId": 139,
+      "endTableId": 29,
+      "endFieldId": 17,
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Restrict"
+    },
+    {
+      "id": 237,
+      "name": "fk_goods_issue_items_issue",
+      "startTableId": 152,
+      "startFieldId": 145,
+      "endTableId": 143,
+      "endFieldId": 131,
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Cascade"
+    },
+    {
+      "id": 238,
+      "name": "fk_goods_issue_items_product",
+      "startTableId": 152,
+      "startFieldId": 146,
+      "endTableId": 65,
+      "endFieldId": 50,
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Restrict"
+    },
+    {
+      "id": 239,
+      "name": "fk_goods_issue_item_lots_item",
+      "startTableId": 158,
+      "startFieldId": 154,
+      "endTableId": 152,
+      "endFieldId": 144,
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Cascade"
+    },
+    {
+      "id": 240,
+      "name": "fk_goods_issue_item_lots_lot",
+      "startTableId": 158,
+      "startFieldId": 155,
+      "endTableId": 106,
+      "endFieldId": 97,
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Restrict"
+    },
+    {
+      "id": 241,
+      "name": "fk_stock_takes_warehouse",
+      "startTableId": 170,
+      "startFieldId": 161,
+      "endTableId": 49,
+      "endFieldId": 39,
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Restrict"
+    },
+    {
+      "id": 242,
+      "name": "fk_stock_takes_created_by",
+      "startTableId": 170,
+      "startFieldId": 165,
+      "endTableId": 29,
+      "endFieldId": 17,
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Restrict"
+    },
+    {
+      "id": 243,
+      "name": "fk_stock_takes_confirmed_by",
+      "startTableId": 170,
+      "startFieldId": 166,
+      "endTableId": 29,
+      "endFieldId": 17,
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Restrict"
+    },
+    {
+      "id": 244,
+      "name": "fk_stock_take_items_take",
+      "startTableId": 181,
+      "startFieldId": 172,
+      "endTableId": 170,
+      "endFieldId": 159,
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Cascade"
+    },
+    {
+      "id": 245,
+      "name": "fk_stock_take_items_product",
+      "startTableId": 181,
+      "startFieldId": 173,
+      "endTableId": 65,
+      "endFieldId": 50,
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Restrict"
+    },
+    {
+      "id": 246,
+      "name": "fk_stock_adjustments_warehouse",
       "startTableId": 194,
-      "startFieldId": 183,
+      "startFieldId": 184,
+      "endTableId": 49,
+      "endFieldId": 39,
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Restrict"
+    },
+    {
+      "id": 247,
+      "name": "fk_stock_adjustments_created_by",
+      "startTableId": 194,
+      "startFieldId": 189,
+      "endTableId": 29,
+      "endFieldId": 17,
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Restrict"
+    },
+    {
+      "id": 248,
+      "name": "fk_stock_adjustments_confirmed_by",
+      "startTableId": 194,
+      "startFieldId": 190,
+      "endTableId": 29,
+      "endFieldId": 17,
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Restrict"
+    },
+    {
+      "id": 249,
+      "name": "fk_stock_adjustment_items_adj",
+      "startTableId": 205,
+      "startFieldId": 196,
+      "endTableId": 194,
+      "endFieldId": 182,
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Cascade"
+    },
+    {
+      "id": 250,
+      "name": "fk_stock_adjustment_items_product",
+      "startTableId": 205,
+      "startFieldId": 197,
+      "endTableId": 65,
+      "endFieldId": 50,
+      "cardinality": "many_to_one",
+      "updateConstraint": "No action",
+      "deleteConstraint": "Restrict"
+    },
+    {
+      "id": 251,
+      "name": "fk_audit_logs_user",
+      "startTableId": 218,
+      "startFieldId": 207,
       "endTableId": 29,
       "endFieldId": 17,
       "cardinality": "many_to_one",
@@ -3349,11 +3788,11 @@
   ],
   "notes": [
     {
-      "id": 224,
+      "id": 252,
       "x": 1280,
       "y": 520,
       "title": "Overview",
-      "content": "19 tables · PostgreSQL · Prisma\n\nAuth → Master → Inventory\nDocuments: GR / GI / StockTake / StockAdjustment\nAudit logs track user actions\n\nSource: backend/prisma/schema.prisma",
+      "content": "21 tables · PostgreSQL · Prisma\n\nAuth → Master → Inventory (aggregate + lots/HSD)\nDocuments: GR / GI / StockTake / StockAdjustment\nGI confirm → goods_issue_item_lots (FEFO)\nAudit logs track user actions\n\nSource: backend/prisma/schema.prisma",
       "color": "#fcf7ac",
       "height": 180,
       "width": 260
@@ -3361,7 +3800,7 @@
   ],
   "subjectAreas": [
     {
-      "id": 225,
+      "id": 253,
       "name": "Auth / RBAC",
       "x": 20,
       "y": 20,
@@ -3370,7 +3809,7 @@
       "color": "#175e7a"
     },
     {
-      "id": 226,
+      "id": 254,
       "name": "Master Data",
       "x": 20,
       "y": 600,
@@ -3379,16 +3818,16 @@
       "color": "#2f6f4e"
     },
     {
-      "id": 227,
+      "id": 255,
       "name": "Inventory",
       "x": 280,
       "y": 1080,
-      "width": 360,
+      "width": 720,
       "height": 320,
       "color": "#8a5a00"
     },
     {
-      "id": 228,
+      "id": 256,
       "name": "Goods Receipt",
       "x": 20,
       "y": 1430,
@@ -3397,16 +3836,16 @@
       "color": "#6b3fa0"
     },
     {
-      "id": 229,
+      "id": 257,
       "name": "Goods Issue",
       "x": 660,
       "y": 1430,
-      "width": 620,
+      "width": 820,
       "height": 560,
       "color": "#a03f3f"
     },
     {
-      "id": 230,
+      "id": 258,
       "name": "Stock Take",
       "x": 20,
       "y": 2030,
@@ -3415,7 +3854,7 @@
       "color": "#3f6ba0"
     },
     {
-      "id": 231,
+      "id": 259,
       "name": "Stock Adjustment",
       "x": 660,
       "y": 2030,
@@ -3424,7 +3863,7 @@
       "color": "#a06b3f"
     },
     {
-      "id": 232,
+      "id": 260,
       "name": "Audit",
       "x": 1260,
       "y": 20,

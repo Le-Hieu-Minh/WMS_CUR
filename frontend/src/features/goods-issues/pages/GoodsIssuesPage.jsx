@@ -50,6 +50,7 @@ export default function GoodsIssuesPage() {
   const [editing, setEditing] = useState(null);
   const [viewing, setViewing] = useState(null);
   const [confirmTarget, setConfirmTarget] = useState(null);
+  const [fefoPreview, setFefoPreview] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [formError, setFormError] = useState('');
@@ -148,8 +149,19 @@ export default function GoodsIssuesPage() {
     onSuccess: () => {
       invalidate();
       setConfirmTarget(null);
+      setFefoPreview(null);
     },
   });
+
+  async function openConfirmDialog(row) {
+    setConfirmTarget(row);
+    try {
+      const { data } = await goodsIssueApi.previewFefo(row.id);
+      setFefoPreview(data.data);
+    } catch {
+      setFefoPreview(null);
+    }
+  }
 
   const cancelMutation = useMutation({
     mutationFn: goodsIssueApi.cancel,
@@ -319,7 +331,7 @@ export default function GoodsIssuesPage() {
                         <Button variant="ghost" size="icon" onClick={() => openEdit(row)}>
                           <Pencil className="h-4 w-4" />
                         </Button>
-                        <Button variant="ghost" size="icon" onClick={() => setConfirmTarget(row)}>
+                        <Button variant="ghost" size="icon" onClick={() => openConfirmDialog(row)}>
                           <CheckCircle2 className="h-4 w-4 text-green-600" />
                         </Button>
                         <Button variant="ghost" size="icon" onClick={() => setCancelTarget(row)}>
@@ -539,9 +551,20 @@ export default function GoodsIssuesPage() {
 
       <ConfirmDialog
         open={Boolean(confirmTarget)}
-        onOpenChange={(open) => !open && setConfirmTarget(null)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setConfirmTarget(null);
+            setFefoPreview(null);
+          }
+        }}
         title="Xác nhận phiếu xuất"
-        description={`Xác nhận ${confirmTarget?.code}? Tồn kho sẽ bị trừ theo các dòng hàng.`}
+        description={
+          fefoPreview
+            ? `${confirmTarget?.code}: hệ thống sẽ xuất theo FEFO${
+                fefoPreview.canConfirm ? '' : ' — không đủ tồn kho'
+              }`
+            : `Xác nhận ${confirmTarget?.code}? Tồn kho sẽ bị trừ theo FEFO.`
+        }
         confirmLabel="Xác nhận"
         loading={confirmMutation.isPending}
         onConfirm={() => confirmMutation.mutate(confirmTarget.id)}

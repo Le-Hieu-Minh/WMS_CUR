@@ -68,6 +68,16 @@ export function AuthProvider({ children }) {
     },
   });
 
+  const updateProfileMutation = useMutation({
+    mutationFn: async (payload) => {
+      const { data } = await authApi.updateProfile(payload);
+      return data.data;
+    },
+    onSuccess: (user) => {
+      queryClient.setQueryData(['auth', 'me'], user);
+    },
+  });
+
   const login = useCallback(
     (credentials) => loginMutation.mutateAsync(credentials),
     [loginMutation]
@@ -80,6 +90,11 @@ export function AuthProvider({ children }) {
     [changePasswordMutation]
   );
 
+  const updateProfile = useCallback(
+    (payload) => updateProfileMutation.mutateAsync(payload),
+    [updateProfileMutation]
+  );
+
   const value = useMemo(
     () => ({
       user: meQuery.data || null,
@@ -87,9 +102,11 @@ export function AuthProvider({ children }) {
       isLoading: hasToken && meQuery.isLoading,
       isLoggingIn: loginMutation.isPending,
       isLoggingOut: logoutMutation.isPending,
+      isUpdatingProfile: updateProfileMutation.isPending,
       login,
       logout,
       changePassword,
+      updateProfile,
       loginError: loginMutation.error,
     }),
     [
@@ -99,9 +116,11 @@ export function AuthProvider({ children }) {
       loginMutation.isPending,
       loginMutation.error,
       logoutMutation.isPending,
+      updateProfileMutation.isPending,
       login,
       logout,
       changePassword,
+      updateProfile,
     ]
   );
 

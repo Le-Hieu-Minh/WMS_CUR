@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 import { env } from '../../config/env.js';
 import { ApiError, HttpStatus } from '../../utils/apiError.js';
 import { auditService } from '../audit-log/audit.service.js';
+import { deleteFile, extractKeyFromPublicUrl } from '../../services/upload.service.js';
 import { authRepository } from './auth.repository.js';
 
 const MAX_FAILED_ATTEMPTS = 5;
@@ -237,6 +238,45 @@ export const authService = {
     }
 
     return mapUserResponse(user);
+  },
+
+  async updateProfile(userId, payload, meta = {}) {
+    const user = await authRepository.findUserById(userId);
+
+    if (!user) {
+      throw new ApiError(HttpStatus.NOT_FOUND, 'Không tìm thấy người dùng');
+    }
+
+    const data = {};
+    if (payload.fullName !== undefined) data.fullName = payload.fullName;
+    if (payload.avatarUrl !== undefined) data.avatarUrl = payload.avatarUrl;
+
+    if (payload.avatarUrl !== undefined && user.avatarUrl && user.avatarUrl !== payload.avatarUrl) {
+      const oldKey = extractKeyFromPublicUrl(user.avatarUrl);
+      if (oldKey) {
+        try {
+          await deleteFile(oldKey);
+        } catch {
+          // Ignore cleanup failures so profile update still succeeds.
+        }
+      }
+    }
+
+    const updated = await authRepository.updateProfile(userId, data);
+
+    await auditService.log({
+      userId,
+      action: 'PROFILE_UPDATE',
+      module: 'auth',
+      entityType: 'User',
+      entityId: userId,
+      description: 'Cập nhật hồ sơ cá nhân',
+      oldData: { fullName: user.fullName, avatarUrl: user.avatarUrl },
+      newData: { fullName: updated.fullName, avatarUrl: updated.avatarUrl },
+      ...meta,
+    });
+
+    return mapUserResponse(updated);
   },
 
   async changePassword(userId, { currentPassword, newPassword }, meta = {}) {

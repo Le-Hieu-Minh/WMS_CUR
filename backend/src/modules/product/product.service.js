@@ -78,6 +78,8 @@ export const productService = {
       price: payload.price ?? 0,
       costPrice: payload.costPrice ?? 0,
       minStock: payload.minStock ?? 0,
+      trackExpiry: payload.trackExpiry ?? false,
+      expiryAlertDays: payload.expiryAlertDays ?? 30,
       imageUrl: payload.imageUrl ?? null,
       status: 'ACTIVE',
     });
@@ -104,6 +106,8 @@ export const productService = {
       ...(payload.price !== undefined && { price: payload.price }),
       ...(payload.costPrice !== undefined && { costPrice: payload.costPrice }),
       ...(payload.minStock !== undefined && { minStock: payload.minStock }),
+      ...(payload.trackExpiry !== undefined && { trackExpiry: payload.trackExpiry }),
+      ...(payload.expiryAlertDays !== undefined && { expiryAlertDays: payload.expiryAlertDays }),
       ...(payload.imageUrl !== undefined && { imageUrl: payload.imageUrl }),
     });
 
