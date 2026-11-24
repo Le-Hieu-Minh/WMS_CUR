@@ -1,3 +1,5 @@
+import { addDays, toDateOnly, todayDateOnly } from '../../utils/dateOnly.js';
+
 export const DEFAULT_LOT_CODE = 'DEFAULT';
 
 export function normalizeLotCode(code) {
@@ -5,37 +7,22 @@ export function normalizeLotCode(code) {
   return String(code).trim().toUpperCase();
 }
 
-export function startOfDay(date = new Date()) {
-  const d = new Date(date);
-  d.setHours(0, 0, 0, 0);
-  return d;
-}
-
 export function parseExpiryDate(value) {
-  if (!value) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  return startOfDay(date);
+  return toDateOnly(value);
 }
 
-export function isLotExpired(expiryDate, today = new Date()) {
-  if (!expiryDate) return false;
-  return startOfDay(expiryDate) < startOfDay(today);
+export function isLotExpired(expiryDate, now = new Date()) {
+  const expiry = toDateOnly(expiryDate);
+  return expiry !== null && expiry < todayDateOnly(now);
 }
 
-export function getExpiryStatus(expiryDate, alertDays = 30, today = new Date()) {
-  if (!expiryDate) return 'OK';
+export function getExpiryStatus(expiryDate, alertDays = 30, now = new Date()) {
+  const expiry = toDateOnly(expiryDate);
+  if (!expiry) return 'OK';
 
-  const exp = startOfDay(expiryDate);
-  const now = startOfDay(today);
-
-  if (exp < now) return 'EXPIRED';
-
-  const alertDate = new Date(now);
-  alertDate.setDate(alertDate.getDate() + (alertDays || 30));
-
-  if (exp <= alertDate) return 'NEAR_EXPIRY';
-
+  const today = todayDateOnly(now);
+  if (expiry < today) return 'EXPIRED';
+  if (expiry <= addDays(today, alertDays || 30)) return 'NEAR_EXPIRY';
   return 'OK';
 }
 

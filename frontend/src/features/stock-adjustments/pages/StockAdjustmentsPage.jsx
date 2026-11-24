@@ -20,6 +20,7 @@ import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Pagination } from '@/components/shared/Pagination';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { usePermissions } from '@/hooks/usePermissions';
+import { todayISO } from '@/lib/date';
 import { productApi, warehouseApi } from '@/features/master-data/api/masterDataApi';
 import { stockAdjustmentApi } from '@/features/stock-adjustments/api/stockAdjustmentApi';
 import { stockAdjustmentSchema } from '@/features/stock-adjustments/schemas/stockAdjustmentSchema';
@@ -28,10 +29,6 @@ const DEFAULT_LOT_CODE = 'DEFAULT';
 
 function getErrorMessage(error) {
   return error?.response?.data?.message || 'Có lỗi xảy ra';
-}
-
-function todayISO() {
-  return new Date().toISOString().slice(0, 10);
 }
 
 function formatExpiry(value) {
@@ -43,13 +40,15 @@ function emptyItem() {
   return { productId: '', lotCode: '', expiryDate: '', type: 'DECREASE', quantity: 1, note: '' };
 }
 
-const emptyForm = {
-  warehouseId: '',
-  adjustDate: todayISO(),
-  reason: '',
-  note: '',
-  items: [emptyItem()],
-};
+function emptyForm() {
+  return {
+    warehouseId: '',
+    adjustDate: todayISO(),
+    reason: '',
+    note: '',
+    items: [emptyItem()],
+  };
+}
 
 function mapItemForForm(item) {
   return {
@@ -114,7 +113,7 @@ export default function StockAdjustmentsPage() {
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(stockAdjustmentSchema),
-    defaultValues: emptyForm,
+    defaultValues: emptyForm(),
   });
 
   const { fields, append, remove } = useFieldArray({ control, name: 'items' });
@@ -138,7 +137,7 @@ export default function StockAdjustmentsPage() {
         items: editing.items?.map(mapItemForForm) || [emptyItem()],
       });
     } else {
-      reset(emptyForm);
+      reset(emptyForm());
     }
   }, [dialogOpen, editing, reset]);
 

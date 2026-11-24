@@ -80,7 +80,7 @@ monthlyChart counts documents not quantities — document clearly for BA/users.
 
 ## Notes
 
-Timezone "today" = server local (startOfDay/endOfDay in service).
+"Today" và tháng là ngày lịch theo `APP_TIMEZONE` (`utils/dateOnly.js`), không phụ thuộc giờ server.
 
 ## Checklist
 

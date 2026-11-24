@@ -55,7 +55,7 @@ Implemented in service helpers — see [analysis.md](./analysis.md).
 | dashboard.service.js | All logic |
 | __tests__/dashboard.service.test.js | Unit tests |
 
-Helpers: `startOfDay`, `endOfDay`, `monthKey`, `buildLast12Months`, `toNumber`.
+Helpers: `todayDateOnly`, `monthStart` (`utils/dateOnly.js`), `monthKey`, `buildLast12Months`, `toNumber`.
 
 ## API / Database (nếu có)
 

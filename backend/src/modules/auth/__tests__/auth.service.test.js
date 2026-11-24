@@ -11,6 +11,11 @@ describe('authService helpers', () => {
     expect(authService.getExpiresInSeconds('15m')).toBe(900);
   });
 
+  it('createRefreshToken is unique even within the same second', () => {
+    const tokens = Array.from({ length: 5 }, () => authService.createRefreshToken({ id: 'user-1' }));
+    expect(new Set(tokens).size).toBe(5);
+  });
+
   it('mapUserResponse excludes password hash', () => {
     const user = {
       id: 'user-1',

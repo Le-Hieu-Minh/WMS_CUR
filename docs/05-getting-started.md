@@ -190,6 +190,7 @@ cp backend/.env.test.example backend/.env.test
 npm run db:test:up        # PostgreSQL trong RAM, cổng 5433
 npm run db:test:migrate   # chỉ chạy trên TEST_DATABASE_URL
 npm run test:integration
+npm run test:tz -w wms-backend   # chạy toàn bộ test ở 3 múi giờ
 npm run db:test:down      # tắt và xóa dữ liệu test
 ```
 

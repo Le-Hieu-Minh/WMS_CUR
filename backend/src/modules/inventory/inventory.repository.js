@@ -4,7 +4,7 @@ import {
   getExpiryStatus,
   isLotExpired,
   normalizeLotCode,
-  startOfDay,
+  parseExpiryDate,
 } from './inventoryLot.utils.js';
 
 const lotProductSelect = {
@@ -158,7 +158,7 @@ export const inventoryRepository = {
         where: { id: existing.id },
         data: {
           quantity: { increment: quantity },
-          ...(expiryDate !== undefined && { expiryDate: expiryDate ? startOfDay(expiryDate) : null }),
+          ...(expiryDate !== undefined && { expiryDate: parseExpiryDate(expiryDate) }),
         },
       });
     } else {
@@ -167,7 +167,7 @@ export const inventoryRepository = {
           warehouseId,
           productId,
           lotCode: code,
-          expiryDate: expiryDate ? startOfDay(expiryDate) : null,
+          expiryDate: parseExpiryDate(expiryDate),
           quantity,
         },
       });
@@ -188,7 +188,7 @@ export const inventoryRepository = {
         where: { id: existing.id },
         data: {
           quantity,
-          ...(expiryDate !== undefined && { expiryDate: expiryDate ? startOfDay(expiryDate) : null }),
+          ...(expiryDate !== undefined && { expiryDate: parseExpiryDate(expiryDate) }),
         },
       });
     } else {
@@ -197,7 +197,7 @@ export const inventoryRepository = {
           warehouseId,
           productId,
           lotCode: code,
-          expiryDate: expiryDate ? startOfDay(expiryDate) : null,
+          expiryDate: parseExpiryDate(expiryDate),
           quantity,
         },
       });

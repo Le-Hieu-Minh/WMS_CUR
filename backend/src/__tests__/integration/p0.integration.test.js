@@ -10,6 +10,7 @@ import {
   publicPost,
   publicPut,
 } from '../helpers/httpClient.js';
+import { addDays, todayDateOnly } from '../../utils/dateOnly.js';
 
 describeIntegration('P0 API (integration)', () => {
   let adminToken;
@@ -802,6 +803,122 @@ describeIntegration('P0 API (integration)', () => {
         expect(res.status).toBe(200);
         expect(res.body.data.id).toBe(id);
       });
+    });
+  });
+
+  describe('Business dates', () => {
+    const ymd = (date) => date.toISOString().slice(0, 10);
+    const EXPIRY = '2035-02-28';
+    let expiryProduct;
+
+    beforeAll(async () => {
+      const res = await authPost(managerToken, '/products', {
+        code: 'PRD-EXPIRY',
+        name: 'Sản phẩm có HSD',
+        trackExpiry: true,
+      });
+      expiryProduct = res.body.data;
+    });
+
+    async function findLot(lotCode) {
+      const res = await authGet(managerToken, `/inventories/lots?search=${lotCode}`);
+      return res.body.data.find((lot) => lot.lotCode === lotCode);
+    }
+
+    async function confirmReceipt(overrides) {
+      const created = await authPost(managerToken, '/goods-receipts', receiptPayload(overrides));
+      expect(created.status).toBe(201);
+      const confirmed = await authPost(managerToken, `/goods-receipts/${created.body.data.id}/confirm`);
+      expect(confirmed.status).toBe(200);
+      return created.body.data;
+    }
+
+    it('keeps the expiry date through receipt, confirm and stock take', async () => {
+      const { warehouse } = integrationEnv.fixtures;
+      const receipt = await confirmReceipt({
+        items: [{ productId: expiryProduct.id, lotCode: 'LOT-DATE', expiryDate: EXPIRY, quantity: 10 }],
+      });
+      expect(receipt.items[0].expiryDate.slice(0, 10)).toBe(EXPIRY);
+      expect((await findLot('LOT-DATE')).expiryDate.slice(0, 10)).toBe(EXPIRY);
+
+      for (const countedQty of [9, 8]) {
+        const take = await authPost(managerToken, '/stock-takes', {
+          warehouseId: warehouse.id,
+          takeDate: '2026-01-20',
+          items: [{ productId: expiryProduct.id, lotCode: 'LOT-DATE', countedQty }],
+        });
+        const confirmed = await authPost(managerToken, `/stock-takes/${take.body.data.id}/confirm`);
+        expect(confirmed.status).toBe(200);
+      }
+
+      const lot = await findLot('LOT-DATE');
+      expect(lot.quantity).toBe(8);
+      expect(lot.expiryDate.slice(0, 10)).toBe(EXPIRY);
+    });
+
+    it('keeps the expiry date of a lot created by a stock adjustment', async () => {
+      const { warehouse } = integrationEnv.fixtures;
+      const created = await authPost(managerToken, '/stock-adjustments', {
+        warehouseId: warehouse.id,
+        adjustDate: '2026-01-20',
+        reason: 'Kiểm tra HSD',
+        items: [
+          { productId: expiryProduct.id, lotCode: 'LOT-ADJ', expiryDate: EXPIRY, type: 'INCREASE', quantity: 3 },
+        ],
+      });
+      await authPost(managerToken, `/stock-adjustments/${created.body.data.id}/confirm`);
+      expect((await findLot('LOT-ADJ')).expiryDate.slice(0, 10)).toBe(EXPIRY);
+    });
+
+    it('accepts goods that expire on the receipt date and rejects earlier ones', async () => {
+      const item = { productId: expiryProduct.id, lotCode: 'LOT-EDGE', quantity: 1 };
+      const sameDay = await authPost(
+        managerToken,
+        '/goods-receipts',
+        receiptPayload({ receiptDate: EXPIRY, items: [{ ...item, expiryDate: EXPIRY }] })
+      );
+      expect(sameDay.status).toBe(201);
+
+      const earlier = await authPost(
+        managerToken,
+        '/goods-receipts',
+        receiptPayload({ receiptDate: EXPIRY, items: [{ ...item, expiryDate: '2035-02-27' }] })
+      );
+      expect(earlier.status).toBe(400);
+    });
+
+    it('stores the document date as entered and rejects impossible dates', async () => {
+      const ok = await authPost(managerToken, '/goods-receipts', receiptPayload({ receiptDate: '2026-03-01' }));
+      expect(ok.body.data.receiptDate.slice(0, 10)).toBe('2026-03-01');
+
+      const bad = await authPost(managerToken, '/goods-receipts', receiptPayload({ receiptDate: '2026-02-30' }));
+      expect(bad.status).toBe(400);
+    });
+
+    it('counts only documents dated today on the dashboard', async () => {
+      const today = todayDateOnly();
+      const countToday = async () =>
+        (await authGet(managerToken, '/dashboard/overview')).body.data.summary.receiptsToday;
+      const before = await countToday();
+
+      await confirmReceipt({ receiptDate: ymd(addDays(today, -1)) });
+      await confirmReceipt({ receiptDate: ymd(addDays(today, 1)) });
+      expect(await countToday()).toBe(before);
+
+      await confirmReceipt({ receiptDate: ymd(today) });
+      expect(await countToday()).toBe(before + 1);
+    });
+
+    it('puts the first day of a month into that month on the chart', async () => {
+      const today = todayDateOnly();
+      const first = ymd(today).slice(0, 8) + '01';
+      const currentMonth = async () =>
+        (await authGet(managerToken, '/dashboard/overview')).body.data.monthlyChart.at(-1);
+      const before = await currentMonth();
+      expect(before.month).toBe(`${first.slice(5, 7)}/${first.slice(0, 4)}`);
+
+      await confirmReceipt({ receiptDate: first });
+      expect((await currentMonth()).receipts).toBe(before.receipts + 1);
     });
   });
 });

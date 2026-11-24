@@ -20,6 +20,7 @@ import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Pagination } from '@/components/shared/Pagination';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { usePermissions } from '@/hooks/usePermissions';
+import { todayISO } from '@/lib/date';
 import { productApi, supplierApi, warehouseApi } from '@/features/master-data/api/masterDataApi';
 import { goodsReceiptApi } from '@/features/goods-receipts/api/goodsReceiptApi';
 import { goodsReceiptSchema } from '@/features/goods-receipts/schemas/goodsReceiptSchema';
@@ -28,17 +29,15 @@ function getErrorMessage(error) {
   return error?.response?.data?.message || 'Có lỗi xảy ra';
 }
 
-function todayISO() {
-  return new Date().toISOString().slice(0, 10);
+function emptyForm() {
+  return {
+    warehouseId: '',
+    supplierId: '',
+    receiptDate: todayISO(),
+    note: '',
+    items: [{ productId: '', lotCode: '', expiryDate: '', quantity: 1, unitCost: 0, note: '' }],
+  };
 }
-
-const emptyForm = {
-  warehouseId: '',
-  supplierId: '',
-  receiptDate: todayISO(),
-  note: '',
-  items: [{ productId: '', lotCode: '', expiryDate: '', quantity: 1, unitCost: 0, note: '' }],
-};
 
 export default function GoodsReceiptsPage() {
   const queryClient = useQueryClient();
@@ -94,7 +93,7 @@ export default function GoodsReceiptsPage() {
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(goodsReceiptSchema),
-    defaultValues: emptyForm,
+    defaultValues: emptyForm(),
   });
 
   const { fields, append, remove } = useFieldArray({ control, name: 'items' });
@@ -116,10 +115,10 @@ export default function GoodsReceiptsPage() {
           quantity: item.quantity,
           unitCost: item.unitCost,
           note: item.note || '',
-        })) || emptyForm.items,
+        })) || emptyForm().items,
       });
     } else {
-      reset(emptyForm);
+      reset(emptyForm());
     }
   }, [dialogOpen, editing, reset]);
 

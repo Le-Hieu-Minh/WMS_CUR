@@ -1,6 +1,7 @@
 import { prisma } from '../../config/database.js';
 import { ApiError, HttpStatus } from '../../utils/apiError.js';
 import { buildPagination, parsePagination } from '../../utils/pagination.js';
+import { toDateOnly } from '../../utils/dateOnly.js';
 import { nextDocumentCode } from '../../utils/documentCode.js';
 import { deleteDraft, lockDraft, transitionDraft } from '../../utils/draftGuard.js';
 import { auditService } from '../audit-log/audit.service.js';
@@ -70,8 +71,8 @@ function buildWhere(filters) {
 }
 
 function parseTakeDate(value) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
+  const date = toDateOnly(value);
+  if (!date) {
     throw new ApiError(HttpStatus.BAD_REQUEST, 'Ngày kiểm kê không hợp lệ');
   }
   return date;

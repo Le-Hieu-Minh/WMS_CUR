@@ -1,47 +1,29 @@
 import { prisma } from '../../config/database.js';
-import { env } from '../../config/env.js';
-import {
-  getZonedDayRange,
-  zonedLocalToUtc,
-  zonedYmd,
-} from '../telegram/telegram.datetime.js';
+import { monthStart, todayDateOnly } from '../../utils/dateOnly.js';
 import { inventoryRepository } from '../inventory/inventory.repository.js';
 
 function toNumber(value) {
   return Number(value || 0);
 }
 
-// Mọi mốc "hôm nay" / "tháng" tính theo múi giờ nghiệp vụ (APP_TIMEZONE),
-// không theo giờ của server (server cloud thường chạy UTC, lệch 7 tiếng với VN).
-function todayRange() {
-  const { start, end } = getZonedDayRange(env.APP_TIMEZONE, 0);
-  return { gte: start, lte: end };
-}
-
-function monthKeyFromYmd({ year, month }) {
-  return `${year}-${String(month).padStart(2, '0')}`;
-}
-
+// Mọi mốc "hôm nay" / "tháng" là ngày lịch theo múi giờ nghiệp vụ (APP_TIMEZONE),
+// so sánh trực tiếp với cột DATE, không dùng khoảng giờ.
 function monthKey(date) {
-  return monthKeyFromYmd(zonedYmd(date, env.APP_TIMEZONE));
+  return date.toISOString().slice(0, 7);
 }
 
 function buildLast12Months(now = new Date()) {
-  const current = zonedYmd(now, env.APP_TIMEZONE);
-  const months = [];
-  for (let i = 11; i >= 0; i -= 1) {
-    const index = current.year * 12 + (current.month - 1) - i;
-    const ymd = { year: Math.floor(index / 12), month: (index % 12) + 1 };
-    months.push({
-      key: monthKeyFromYmd(ymd),
-      label: `${String(ymd.month).padStart(2, '0')}/${ymd.year}`,
-      start: zonedLocalToUtc(ymd.year, ymd.month, 1, 0, 0, 0, 0, env.APP_TIMEZONE),
-    });
-  }
-  return months;
+  const today = todayDateOnly(now);
+  return Array.from({ length: 12 }, (_, i) => {
+    const start = monthStart(today, i - 11);
+    const key = monthKey(start);
+    const [year, month] = key.split('-');
+    return { key, label: `${month}/${year}`, start };
+  });
 }
 
 async function getSummary() {
+  const today = todayDateOnly();
   const [totalProducts, totalWarehouses, inventories, receiptsToday, issuesToday] =
     await Promise.all([
       prisma.product.count({ where: { status: 'ACTIVE' } }),
@@ -55,13 +37,13 @@ async function getSummary() {
       prisma.goodsReceipt.count({
         where: {
           status: 'CONFIRMED',
-          receiptDate: todayRange(),
+          receiptDate: today,
         },
       }),
       prisma.goodsIssue.count({
         where: {
           status: 'CONFIRMED',
-          issueDate: todayRange(),
+          issueDate: today,
         },
       }),
     ]);

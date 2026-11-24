@@ -69,7 +69,7 @@ Editing, confirming and cancelling a document all use the single `:update` permi
 
 ### Dates
 
-The business timezone is `APP_TIMEZONE` (default Asia/Ho_Chi_Minh); helpers live in `modules/telegram/telegram.datetime.js`, also used by dashboard and document codes. Document and expiry dates are `@db.Date` columns. `inventoryLot.utils.js#startOfDay` uses server-local time, which turns a date-only value into the previous UTC day on UTC+7 servers. Verify date changes under both `TZ=UTC` and `TZ=Asia/Bangkok`.
+Document and expiry dates are `@db.Date` calendar days, always represented as a `Date` at 00:00 UTC. Convert input with `toDateOnly` and get the current business day with `todayDateOnly` (`src/utils/dateOnly.js`); compare DATE columns with these values directly. Never use `setHours`, local getters, or a timestamp range on a DATE column: Prisma truncates to the UTC day. Real instants (`createdAt`, `confirmedAt`) use the zoned helpers in `modules/telegram/telegram.datetime.js`. The business timezone is `APP_TIMEZONE` (frontend: `VITE_APP_TIMEZONE`, form defaults use `lib/date.js`). After date changes run `npm run test:tz -w wms-backend`, which runs the suite under UTC, Asia/Ho_Chi_Minh and America/New_York.
 
 ### Optional integrations
 

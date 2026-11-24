@@ -20,6 +20,7 @@ import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Pagination } from '@/components/shared/Pagination';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { usePermissions } from '@/hooks/usePermissions';
+import { todayISO } from '@/lib/date';
 import { customerApi, productApi, warehouseApi } from '@/features/master-data/api/masterDataApi';
 import { goodsIssueApi } from '@/features/goods-issues/api/goodsIssueApi';
 import { goodsIssueSchema } from '@/features/goods-issues/schemas/goodsIssueSchema';
@@ -28,17 +29,15 @@ function getErrorMessage(error) {
   return error?.response?.data?.message || 'Có lỗi xảy ra';
 }
 
-function todayISO() {
-  return new Date().toISOString().slice(0, 10);
+function emptyForm() {
+  return {
+    warehouseId: '',
+    customerId: '',
+    issueDate: todayISO(),
+    note: '',
+    items: [{ productId: '', quantity: 1, unitPrice: 0, note: '' }],
+  };
 }
-
-const emptyForm = {
-  warehouseId: '',
-  customerId: '',
-  issueDate: todayISO(),
-  note: '',
-  items: [{ productId: '', quantity: 1, unitPrice: 0, note: '' }],
-};
 
 export default function GoodsIssuesPage() {
   const queryClient = useQueryClient();
@@ -95,7 +94,7 @@ export default function GoodsIssuesPage() {
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(goodsIssueSchema),
-    defaultValues: emptyForm,
+    defaultValues: emptyForm(),
   });
 
   const { fields, append, remove } = useFieldArray({ control, name: 'items' });
@@ -116,10 +115,10 @@ export default function GoodsIssuesPage() {
             quantity: item.quantity,
             unitPrice: item.unitPrice,
             note: item.note || '',
-          })) || emptyForm.items,
+          })) || emptyForm().items,
       });
     } else {
-      reset(emptyForm);
+      reset(emptyForm());
     }
   }, [dialogOpen, editing, reset]);
 

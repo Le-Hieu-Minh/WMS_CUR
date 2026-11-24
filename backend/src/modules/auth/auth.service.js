@@ -61,6 +61,8 @@ function createRefreshToken(user) {
     env.JWT_REFRESH_SECRET,
     {
       subject: user.id,
+      // Không có jti, hai lần đăng nhập trong cùng một giây sinh token giống nhau (trùng token_hash).
+      jwtid: crypto.randomUUID(),
       expiresIn: env.JWT_REFRESH_EXPIRES_IN,
     }
   );
