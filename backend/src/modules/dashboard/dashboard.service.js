@@ -1,36 +1,41 @@
 import { prisma } from '../../config/database.js';
+import { env } from '../../config/env.js';
+import {
+  getZonedDayRange,
+  zonedLocalToUtc,
+  zonedYmd,
+} from '../telegram/telegram.datetime.js';
 import { inventoryRepository } from '../inventory/inventory.repository.js';
 
 function toNumber(value) {
   return Number(value || 0);
 }
 
-function startOfDay(date = new Date()) {
-  const d = new Date(date);
-  d.setHours(0, 0, 0, 0);
-  return d;
+// Mọi mốc "hôm nay" / "tháng" tính theo múi giờ nghiệp vụ (APP_TIMEZONE),
+// không theo giờ của server (server cloud thường chạy UTC, lệch 7 tiếng với VN).
+function todayRange() {
+  const { start, end } = getZonedDayRange(env.APP_TIMEZONE, 0);
+  return { gte: start, lte: end };
 }
 
-function endOfDay(date = new Date()) {
-  const d = new Date(date);
-  d.setHours(23, 59, 59, 999);
-  return d;
+function monthKeyFromYmd({ year, month }) {
+  return `${year}-${String(month).padStart(2, '0')}`;
 }
 
 function monthKey(date) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  return `${y}-${m}`;
+  return monthKeyFromYmd(zonedYmd(date, env.APP_TIMEZONE));
 }
 
-function buildLast12Months() {
+function buildLast12Months(now = new Date()) {
+  const current = zonedYmd(now, env.APP_TIMEZONE);
   const months = [];
-  const now = new Date();
   for (let i = 11; i >= 0; i -= 1) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const index = current.year * 12 + (current.month - 1) - i;
+    const ymd = { year: Math.floor(index / 12), month: (index % 12) + 1 };
     months.push({
-      key: monthKey(d),
-      label: `${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`,
+      key: monthKeyFromYmd(ymd),
+      label: `${String(ymd.month).padStart(2, '0')}/${ymd.year}`,
+      start: zonedLocalToUtc(ymd.year, ymd.month, 1, 0, 0, 0, 0, env.APP_TIMEZONE),
     });
   }
   return months;
@@ -50,19 +55,13 @@ async function getSummary() {
       prisma.goodsReceipt.count({
         where: {
           status: 'CONFIRMED',
-          receiptDate: {
-            gte: startOfDay(),
-            lte: endOfDay(),
-          },
+          receiptDate: todayRange(),
         },
       }),
       prisma.goodsIssue.count({
         where: {
           status: 'CONFIRMED',
-          issueDate: {
-            gte: startOfDay(),
-            lte: endOfDay(),
-          },
+          issueDate: todayRange(),
         },
       }),
     ]);
@@ -151,10 +150,7 @@ async function getTopProducts(type, limit = 5) {
 
 async function getMonthlyChart() {
   const months = buildLast12Months();
-  const from = new Date();
-  from.setMonth(from.getMonth() - 11);
-  from.setDate(1);
-  from.setHours(0, 0, 0, 0);
+  const from = months[0].start;
 
   const [receipts, issues] = await Promise.all([
     prisma.goodsReceipt.findMany({

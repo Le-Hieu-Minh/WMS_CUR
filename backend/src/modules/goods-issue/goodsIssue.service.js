@@ -1,8 +1,11 @@
 import { prisma } from '../../config/database.js';
 import { ApiError, HttpStatus } from '../../utils/apiError.js';
 import { buildPagination, parsePagination } from '../../utils/pagination.js';
+import { nextDocumentCode } from '../../utils/documentCode.js';
+import { deleteDraft, lockDraft, transitionDraft } from '../../utils/draftGuard.js';
 import { auditService } from '../audit-log/audit.service.js';
 import { inventoryRepository } from '../inventory/inventory.repository.js';
+import { telegramService } from '../telegram/telegram.service.js';
 import { goodsIssueRepository } from './goodsIssue.repository.js';
 
 function toNumber(value) {
@@ -102,14 +105,8 @@ function normalizeItems(items) {
   }));
 }
 
-async function generateCode() {
-  const now = new Date();
-  const yyyy = now.getFullYear();
-  const mm = String(now.getMonth() + 1).padStart(2, '0');
-  const dd = String(now.getDate()).padStart(2, '0');
-  const prefix = `GI-${yyyy}${mm}${dd}-`;
-  const count = await goodsIssueRepository.countByCodePrefix(prefix);
-  return `${prefix}${String(count + 1).padStart(4, '0')}`;
+function generateCode() {
+  return nextDocumentCode('GI');
 }
 
 async function assertDraft(issue) {
@@ -249,8 +246,9 @@ export const goodsIssueService = {
 
     const items = await validateReferences(payload);
 
-    const issue = await prisma.$transaction((tx) =>
-      goodsIssueRepository.updateDraft(
+    const issue = await prisma.$transaction(async (tx) => {
+      await lockDraft(tx.goodsIssue, id, 'Không tìm thấy phiếu xuất');
+      return goodsIssueRepository.updateDraft(
         id,
         {
           warehouseId: payload.warehouseId,
@@ -260,16 +258,21 @@ export const goodsIssueService = {
         },
         items,
         tx
-      )
-    );
+      );
+    });
 
     return mapIssue(issue);
   },
 
   async confirm(id, userId, meta = {}) {
     const confirmed = await prisma.$transaction(async (tx) => {
+      await lockDraft(tx.goodsIssue, id, 'Không tìm thấy phiếu xuất');
       const issue = await goodsIssueRepository.findById(id, tx);
-      await assertDraft(issue);
+      await inventoryRepository.lockStock(
+        issue.warehouseId,
+        issue.items.map((item) => item.productId),
+        tx
+      );
 
       for (const item of issue.items) {
         if (item.product.status !== 'ACTIVE') {
@@ -323,24 +326,22 @@ export const goodsIssueService = {
       ...meta,
     });
 
-    return mapIssue(confirmed);
+    const mapped = mapIssue(confirmed);
+    telegramService.afterConfirm('goods-issue', mapped);
+    return mapped;
   },
 
   async cancel(id) {
-    const existing = await goodsIssueRepository.findById(id);
-    await assertDraft(existing);
+    await transitionDraft(prisma.goodsIssue, id, { status: 'CANCELLED' }, 'Không tìm thấy phiếu xuất');
+    const cancelled = await goodsIssueRepository.findById(id);
 
-    const cancelled = await goodsIssueRepository.updateStatus(id, {
-      status: 'CANCELLED',
-    });
-
-    return mapIssue(cancelled);
+    const mapped = mapIssue(cancelled);
+    telegramService.afterCancel('goods-issue', mapped);
+    return mapped;
   },
 
   async remove(id) {
-    const existing = await goodsIssueRepository.findById(id);
-    await assertDraft(existing);
-    await goodsIssueRepository.delete(id);
+    await deleteDraft(prisma.goodsIssue, id, 'Không tìm thấy phiếu xuất');
     return null;
   },
 };

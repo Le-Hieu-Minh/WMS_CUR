@@ -30,6 +30,12 @@ export function mapPrismaError(err) {
         statusCode: HttpStatus.NOT_FOUND,
         message: 'Không tìm thấy bản ghi',
       };
+    case 'P2004':
+      // CHECK constraint, ví dụ tồn kho không được âm (inventory_lots / inventories)
+      return {
+        statusCode: HttpStatus.CONFLICT,
+        message: 'Vi phạm ràng buộc dữ liệu (tồn kho không được âm)',
+      };
     case 'P2014':
       return {
         statusCode: HttpStatus.BAD_REQUEST,

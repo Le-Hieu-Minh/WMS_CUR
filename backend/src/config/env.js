@@ -22,6 +22,11 @@ const envSchema = z.object({
   ALLOWED_FILE_TYPES: z.string().default('image/jpeg,image/png,image/webp,application/pdf'),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().default(900000),
   RATE_LIMIT_MAX: z.coerce.number().default(100),
+  TELEGRAM_BOT_TOKEN: z.string().optional(),
+  TELEGRAM_CHAT_ID: z.string().optional(),
+  TELEGRAM_DIGEST_CRON: z.string().default('0 7 * * *'),
+  TELEGRAM_TIMEZONE: z.string().default('Asia/Ho_Chi_Minh'),
+  APP_TIMEZONE: z.string().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -31,4 +36,8 @@ if (!parsed.success) {
   process.exit(1);
 }
 
-export const env = parsed.data;
+export const env = {
+  ...parsed.data,
+  // Múi giờ nghiệp vụ (mã phiếu theo ngày, dashboard "hôm nay"). Mặc định theo TELEGRAM_TIMEZONE.
+  APP_TIMEZONE: parsed.data.APP_TIMEZONE || parsed.data.TELEGRAM_TIMEZONE,
+};

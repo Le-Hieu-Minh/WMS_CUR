@@ -2,6 +2,7 @@ import app from './app.js';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { connectDatabase, disconnectDatabase } from './config/database.js';
+import { startTelegramJobs } from './modules/telegram/telegram.job.js';
 
 async function startServer() {
   try {
@@ -12,6 +13,7 @@ async function startServer() {
       logger.info(`Server running on http://localhost:${env.PORT}`);
       logger.info(`API: http://localhost:${env.PORT}${env.API_PREFIX}`);
       logger.info(`Swagger: http://localhost:${env.PORT}/api-docs`);
+      startTelegramJobs();
     });
 
     const shutdown = async (signal) => {

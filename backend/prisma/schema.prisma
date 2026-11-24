@@ -451,3 +451,13 @@ model AuditLog {
   @@index([createdAt])
   @@map("audit_logs")
 }
+
+/// Bộ đếm số thứ tự mã phiếu theo ngày, key = tiền tố (vd "GI-20261122-").
+/// Tăng nguyên tử bằng INSERT ... ON CONFLICT DO UPDATE ... RETURNING (xem utils/documentCode.js).
+model DocumentSequence {
+  key       String   @id
+  value     Int      @default(0)
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("document_sequences")
+}

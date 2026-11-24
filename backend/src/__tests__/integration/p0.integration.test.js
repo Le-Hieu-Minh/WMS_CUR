@@ -4,6 +4,7 @@ import {
   authGet,
   authPatch,
   authPost,
+  authPut,
   loginAs,
   loginRequest,
   publicPost,
@@ -373,6 +374,433 @@ describeIntegration('P0 API (integration)', () => {
         await authPost(managerToken, `/goods-issues/${issueId}/confirm`);
         const res = await authPost(managerToken, `/goods-issues/${issueId}/confirm`);
         expect(res.status).toBe(409);
+      });
+    });
+  });
+
+  describe('Stock Take API', () => {
+    function stockTakePayload(overrides = {}) {
+      const { warehouse, product } = integrationEnv.fixtures;
+      return {
+        warehouseId: warehouse.id,
+        takeDate: '2026-01-20',
+        note: 'Integration stock take',
+        items: [{ productId: product.id, countedQty: 90 }],
+        ...overrides,
+      };
+    }
+
+    describe('GET /stock-takes', () => {
+      it('returns 401 without token', async () => {
+        const res = await authGet('', '/stock-takes');
+        expect(res.status).toBe(401);
+      });
+
+      it('returns 200 for staff with read permission', async () => {
+        const res = await authGet(staffToken, '/stock-takes');
+        expect(res.status).toBe(200);
+      });
+    });
+
+    describe('GET /stock-takes/meta/warehouse-products', () => {
+      it('returns 200 with lot rows for active warehouse', async () => {
+        const res = await authGet(
+          managerToken,
+          `/stock-takes/meta/warehouse-products?warehouseId=${integrationEnv.fixtures.warehouse.id}`
+        );
+        expect(res.status).toBe(200);
+        expect(Array.isArray(res.body.data)).toBe(true);
+        expect(res.body.data.length).toBeGreaterThan(0);
+      });
+    });
+
+    describe('POST /stock-takes', () => {
+      it('returns 403 for staff without create permission', async () => {
+        const res = await authPost(staffToken, '/stock-takes', stockTakePayload());
+        expect(res.status).toBe(403);
+      });
+
+      it('returns 400 for empty items', async () => {
+        const res = await authPost(managerToken, '/stock-takes', {
+          warehouseId: integrationEnv.fixtures.warehouse.id,
+          takeDate: '2026-01-20',
+          items: [],
+        });
+        expect(res.status).toBe(400);
+      });
+
+      it('returns 201 when manager creates draft stock take', async () => {
+        const res = await authPost(managerToken, '/stock-takes', stockTakePayload());
+        expect(res.status).toBe(201);
+        expect(res.body.data.status).toBe('DRAFT');
+        expect(res.body.data.items[0].systemQty).toBeGreaterThanOrEqual(0);
+      });
+    });
+
+    describe('POST /stock-takes/:id/confirm', () => {
+      it('returns 200 and sets inventory to counted qty', async () => {
+        const createRes = await authPost(
+          managerToken,
+          '/stock-takes',
+          stockTakePayload({ items: [{ productId: integrationEnv.fixtures.product.id, countedQty: 88 }] })
+        );
+        const confirmRes = await authPost(
+          managerToken,
+          `/stock-takes/${createRes.body.data.id}/confirm`
+        );
+        expect(confirmRes.status).toBe(200);
+        expect(confirmRes.body.data.status).toBe('CONFIRMED');
+
+        const invRes = await authGet(
+          managerToken,
+          `/inventories?warehouseId=${integrationEnv.fixtures.warehouse.id}&search=PRD-TEST`
+        );
+        expect(invRes.status).toBe(200);
+        const row = invRes.body.data.find(
+          (item) => item.productId === integrationEnv.fixtures.product.id
+        );
+        expect(row).toBeDefined();
+        expect(Number(row.quantity)).toBe(88);
+      });
+
+      it('returns 409 when confirming non-draft stock take', async () => {
+        const createRes = await authPost(managerToken, '/stock-takes', stockTakePayload());
+        const id = createRes.body.data.id;
+        await authPost(managerToken, `/stock-takes/${id}/confirm`);
+        const res = await authPost(managerToken, `/stock-takes/${id}/confirm`);
+        expect(res.status).toBe(409);
+      });
+    });
+
+    describe('DELETE /stock-takes/:id', () => {
+      it('returns 200 when deleting draft stock take', async () => {
+        const createRes = await authPost(managerToken, '/stock-takes', stockTakePayload());
+        const res = await authDelete(managerToken, `/stock-takes/${createRes.body.data.id}`);
+        expect(res.status).toBe(200);
+      });
+    });
+  });
+
+  describe('Document integrity (code sequence, concurrent confirm, stale stock take)', () => {
+    it('does not reuse a code after a draft is deleted', async () => {
+      const first = await authPost(managerToken, '/goods-receipts', receiptPayload());
+      const second = await authPost(managerToken, '/goods-receipts', receiptPayload());
+      expect(first.status).toBe(201);
+      expect(second.status).toBe(201);
+
+      await authDelete(managerToken, `/goods-receipts/${first.body.data.id}`);
+
+      const third = await authPost(managerToken, '/goods-receipts', receiptPayload());
+      expect(third.status).toBe(201);
+      expect(third.body.data.code).not.toBe(second.body.data.code);
+      expect(third.body.data.code).not.toBe(first.body.data.code);
+    });
+
+    it('creates unique codes when drafts are created in parallel', async () => {
+      const results = await Promise.all(
+        Array.from({ length: 5 }, () => authPost(managerToken, '/goods-issues', issuePayload()))
+      );
+      results.forEach((res) => expect(res.status).toBe(201));
+      const codes = results.map((res) => res.body.data.code);
+      expect(new Set(codes).size).toBe(codes.length);
+    });
+
+    it('confirms a goods issue only once under parallel confirm requests', async () => {
+      const invPath = `/inventories?warehouseId=${integrationEnv.fixtures.warehouse.id}&search=PRD-TEST`;
+      const findQty = (res) =>
+        Number(
+          res.body.data.find((row) => row.productId === integrationEnv.fixtures.product.id)?.quantity ?? 0
+        );
+
+      const beforeQty = findQty(await authGet(managerToken, invPath));
+      const createRes = await authPost(
+        managerToken,
+        '/goods-issues',
+        issuePayload({ items: [{ productId: integrationEnv.fixtures.product.id, quantity: 2, unitPrice: 1 }] })
+      );
+      const id = createRes.body.data.id;
+
+      const responses = await Promise.all([
+        authPost(managerToken, `/goods-issues/${id}/confirm`),
+        authPost(managerToken, `/goods-issues/${id}/confirm`),
+      ]);
+      const statuses = responses.map((res) => res.status).sort();
+      expect(statuses).toEqual([200, 409]);
+
+      const afterQty = findQty(await authGet(managerToken, invPath));
+      expect(afterQty).toBe(beforeQty - 2);
+    });
+
+    it('rejects a stock take whose snapshot is stale, and accepts it after re-saving', async () => {
+      const { warehouse, product } = integrationEnv.fixtures;
+      const stPayload = {
+        warehouseId: warehouse.id,
+        takeDate: '2026-01-21',
+        note: 'Stale snapshot test',
+        items: [{ productId: product.id, countedQty: 50 }],
+      };
+
+      const stRes = await authPost(managerToken, '/stock-takes', stPayload);
+      expect(stRes.status).toBe(201);
+      const stId = stRes.body.data.id;
+
+      const grRes = await authPost(managerToken, '/goods-receipts', receiptPayload());
+      await authPost(managerToken, `/goods-receipts/${grRes.body.data.id}/confirm`);
+
+      const staleConfirm = await authPost(managerToken, `/stock-takes/${stId}/confirm`);
+      expect(staleConfirm.status).toBe(409);
+
+      const resaved = await authPut(managerToken, `/stock-takes/${stId}`, stPayload);
+      expect(resaved.status).toBe(200);
+
+      const confirmRes = await authPost(managerToken, `/stock-takes/${stId}/confirm`);
+      expect(confirmRes.status).toBe(200);
+    });
+  });
+
+  describe('Stock Adjustment API', () => {
+    function stockAdjustmentPayload(overrides = {}) {
+      const { warehouse, product } = integrationEnv.fixtures;
+      return {
+        warehouseId: warehouse.id,
+        adjustDate: '2026-01-21',
+        reason: 'Integration adjustment',
+        note: 'SA smoke',
+        items: [{ productId: product.id, type: 'INCREASE', quantity: 5 }],
+        ...overrides,
+      };
+    }
+
+    describe('GET /stock-adjustments', () => {
+      it('returns 401 without token', async () => {
+        const res = await authGet('', '/stock-adjustments');
+        expect(res.status).toBe(401);
+      });
+
+      it('returns 200 for staff with read permission', async () => {
+        const res = await authGet(staffToken, '/stock-adjustments');
+        expect(res.status).toBe(200);
+      });
+    });
+
+    describe('POST /stock-adjustments', () => {
+      it('returns 403 for staff without create permission', async () => {
+        const res = await authPost(staffToken, '/stock-adjustments', stockAdjustmentPayload());
+        expect(res.status).toBe(403);
+      });
+
+      it('returns 400 for short reason', async () => {
+        const res = await authPost(
+          managerToken,
+          '/stock-adjustments',
+          stockAdjustmentPayload({ reason: 'ab' })
+        );
+        expect(res.status).toBe(400);
+      });
+
+      it('returns 201 when manager creates draft adjustment', async () => {
+        const res = await authPost(managerToken, '/stock-adjustments', stockAdjustmentPayload());
+        expect(res.status).toBe(201);
+        expect(res.body.data.status).toBe('DRAFT');
+      });
+    });
+
+    describe('POST /stock-adjustments/:id/confirm', () => {
+      it('returns 200 for INCREASE and updates inventory', async () => {
+        const beforeRes = await authGet(
+          managerToken,
+          `/inventories?warehouseId=${integrationEnv.fixtures.warehouse.id}&search=PRD-TEST`
+        );
+        const beforeQty = Number(
+          beforeRes.body.data.find((item) => item.productId === integrationEnv.fixtures.product.id)
+            ?.quantity ?? 0
+        );
+
+        const createRes = await authPost(
+          managerToken,
+          '/stock-adjustments',
+          stockAdjustmentPayload({
+            items: [
+              {
+                productId: integrationEnv.fixtures.product.id,
+                type: 'INCREASE',
+                quantity: 7,
+              },
+            ],
+          })
+        );
+        const confirmRes = await authPost(
+          managerToken,
+          `/stock-adjustments/${createRes.body.data.id}/confirm`
+        );
+        expect(confirmRes.status).toBe(200);
+        expect(confirmRes.body.data.status).toBe('CONFIRMED');
+
+        const afterRes = await authGet(
+          managerToken,
+          `/inventories?warehouseId=${integrationEnv.fixtures.warehouse.id}&search=PRD-TEST`
+        );
+        const afterQty = Number(
+          afterRes.body.data.find((item) => item.productId === integrationEnv.fixtures.product.id)
+            .quantity
+        );
+        expect(afterQty).toBe(beforeQty + 7);
+      });
+
+      it('returns 409 when DECREASE exceeds available stock', async () => {
+        const createRes = await authPost(
+          managerToken,
+          '/stock-adjustments',
+          stockAdjustmentPayload({
+            items: [
+              {
+                productId: integrationEnv.fixtures.product.id,
+                type: 'DECREASE',
+                quantity: 99999,
+              },
+            ],
+          })
+        );
+        const res = await authPost(
+          managerToken,
+          `/stock-adjustments/${createRes.body.data.id}/confirm`
+        );
+        expect(res.status).toBe(409);
+      });
+
+      it('returns 409 when confirming non-draft adjustment', async () => {
+        const createRes = await authPost(managerToken, '/stock-adjustments', stockAdjustmentPayload());
+        const id = createRes.body.data.id;
+        await authPost(managerToken, `/stock-adjustments/${id}/confirm`);
+        const res = await authPost(managerToken, `/stock-adjustments/${id}/confirm`);
+        expect(res.status).toBe(409);
+      });
+    });
+  });
+
+  describe('Report API', () => {
+    describe('GET /reports/:type', () => {
+      it('returns 401 without token', async () => {
+        const res = await authGet('', '/reports/inventory');
+        expect(res.status).toBe(401);
+      });
+
+      it('returns 200 inventory report for staff with report:read', async () => {
+        const res = await authGet(staffToken, '/reports/inventory');
+        expect(res.status).toBe(200);
+        expect(res.body.data).toBeDefined();
+      });
+
+      it('returns 200 stock-takes report for manager', async () => {
+        const res = await authGet(managerToken, '/reports/stock-takes');
+        expect(res.status).toBe(200);
+      });
+
+      it('returns 200 stock-adjustments report for manager', async () => {
+        const res = await authGet(managerToken, '/reports/stock-adjustments');
+        expect(res.status).toBe(200);
+      });
+    });
+
+    describe('GET /reports/:type/export', () => {
+      it('returns 403 for staff without report:export', async () => {
+        const res = await authGet(staffToken, '/reports/inventory/export?format=excel');
+        expect(res.status).toBe(403);
+      });
+
+      it('returns 200 excel file for manager', async () => {
+        const res = await authGet(managerToken, '/reports/inventory/export?format=excel');
+        expect(res.status).toBe(200);
+        expect(res.headers['content-type']).toContain(
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        );
+      });
+
+      it('returns 200 pdf file for manager', async () => {
+        const res = await authGet(managerToken, '/reports/inventory/export?format=pdf');
+        expect(res.status).toBe(200);
+        expect(res.headers['content-type']).toContain('application/pdf');
+      });
+    });
+  });
+
+  describe('Audit Log API', () => {
+    describe('GET /audit-logs', () => {
+      it('returns 401 without token', async () => {
+        const res = await authGet('', '/audit-logs');
+        expect(res.status).toBe(401);
+      });
+
+      it('returns 403 for manager without audit-log:read', async () => {
+        const res = await authGet(managerToken, '/audit-logs');
+        expect(res.status).toBe(403);
+      });
+
+      it('returns 200 paginated list for admin', async () => {
+        const res = await authGet(adminToken, '/audit-logs');
+        expect(res.status).toBe(200);
+        expect(Array.isArray(res.body.data)).toBe(true);
+      });
+
+      it('returns stock-take confirm events after ST confirm', async () => {
+        const createRes = await authPost(managerToken, '/stock-takes', {
+          warehouseId: integrationEnv.fixtures.warehouse.id,
+          takeDate: '2026-01-22',
+          note: 'Audit ST',
+          items: [{ productId: integrationEnv.fixtures.product.id, countedQty: 80 }],
+        });
+        await authPost(managerToken, `/stock-takes/${createRes.body.data.id}/confirm`);
+
+        const res = await authGet(adminToken, '/audit-logs?module=stock-take&search=STOCK_TAKE_CONFIRM');
+        expect(res.status).toBe(200);
+        expect(
+          res.body.data.some(
+            (log) => log.action === 'STOCK_TAKE_CONFIRM' || log.module === 'stock-take'
+          )
+        ).toBe(true);
+      });
+
+      it('returns stock-adjustment confirm events after SA confirm', async () => {
+        const createRes = await authPost(managerToken, '/stock-adjustments', {
+          warehouseId: integrationEnv.fixtures.warehouse.id,
+          adjustDate: '2026-01-22',
+          reason: 'Audit SA increase',
+          items: [
+            {
+              productId: integrationEnv.fixtures.product.id,
+              type: 'INCREASE',
+              quantity: 1,
+            },
+          ],
+        });
+        await authPost(managerToken, `/stock-adjustments/${createRes.body.data.id}/confirm`);
+
+        const res = await authGet(
+          adminToken,
+          '/audit-logs?module=stock-adjustment'
+        );
+        expect(res.status).toBe(200);
+        expect(res.body.data.some((log) => log.action === 'STOCK_ADJUSTMENT_CONFIRM')).toBe(true);
+      });
+    });
+
+    describe('GET /audit-logs/:id', () => {
+      it('returns 404 for unknown audit log', async () => {
+        const res = await authGet(
+          adminToken,
+          '/audit-logs/550e8400-e29b-41d4-a716-446655440000'
+        );
+        expect(res.status).toBe(404);
+      });
+
+      it('returns 200 for existing audit log', async () => {
+        const listRes = await authGet(adminToken, '/audit-logs?limit=1');
+        expect(listRes.status).toBe(200);
+        expect(listRes.body.data.length).toBeGreaterThan(0);
+        const id = listRes.body.data[0].id;
+        const res = await authGet(adminToken, `/audit-logs/${id}`);
+        expect(res.status).toBe(200);
+        expect(res.body.data.id).toBe(id);
       });
     });
   });

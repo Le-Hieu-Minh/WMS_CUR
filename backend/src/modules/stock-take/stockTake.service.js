@@ -1,6 +1,8 @@
 import { prisma } from '../../config/database.js';
 import { ApiError, HttpStatus } from '../../utils/apiError.js';
 import { buildPagination, parsePagination } from '../../utils/pagination.js';
+import { nextDocumentCode } from '../../utils/documentCode.js';
+import { deleteDraft, lockDraft, transitionDraft } from '../../utils/draftGuard.js';
 import { auditService } from '../audit-log/audit.service.js';
 import {
   DEFAULT_LOT_CODE,
@@ -8,6 +10,7 @@ import {
   normalizeLotCode,
 } from '../inventory/inventory.repository.js';
 import { itemLotKey, parseExpiryDate } from '../inventory/inventoryLot.utils.js';
+import { telegramService } from '../telegram/telegram.service.js';
 import { stockTakeRepository } from './stockTake.repository.js';
 
 function toNumber(value) {
@@ -74,14 +77,8 @@ function parseTakeDate(value) {
   return date;
 }
 
-async function generateCode() {
-  const now = new Date();
-  const yyyy = now.getFullYear();
-  const mm = String(now.getMonth() + 1).padStart(2, '0');
-  const dd = String(now.getDate()).padStart(2, '0');
-  const prefix = `ST-${yyyy}${mm}${dd}-`;
-  const count = await stockTakeRepository.countByCodePrefix(prefix);
-  return `${prefix}${String(count + 1).padStart(4, '0')}`;
+function generateCode() {
+  return nextDocumentCode('ST');
 }
 
 async function assertDraft(doc) {
@@ -123,8 +120,7 @@ async function buildItemsWithSnapshot(warehouseId, items) {
     }
 
     const lot = await inventoryRepository.findLotByKey(warehouseId, item.productId, lotCode);
-    const inventory = await inventoryRepository.findByWarehouseAndProduct(warehouseId, item.productId);
-    const systemQty = lot ? Number(lot.quantity) : inventory ? Number(inventory.quantity) : 0;
+    const systemQty = await inventoryRepository.getSystemQty(warehouseId, item.productId, lotCode);
 
     result.push({
       productId: item.productId,
@@ -137,6 +133,40 @@ async function buildItemsWithSnapshot(warehouseId, items) {
   }
 
   return result;
+}
+
+const QTY_EPSILON = 1e-9;
+
+/**
+ * Kiểm kê ghi đè tồn bằng số đếm thực tế. Nếu từ lúc tạo/lưu phiếu (lúc chụp systemQty)
+ * đã có phiếu khác làm thay đổi tồn, ghi đè sẽ xóa mất biến động đó → chặn bằng 409,
+ * người dùng mở phiếu và lưu lại để chụp số hệ thống mới rồi đếm lại.
+ */
+async function assertSnapshotUnchanged(doc, tx) {
+  const changed = [];
+
+  for (const item of doc.items) {
+    const currentQty = await inventoryRepository.getSystemQty(
+      doc.warehouseId,
+      item.productId,
+      item.lotCode,
+      tx
+    );
+    const snapshotQty = toNumber(item.systemQty);
+
+    if (Math.abs(currentQty - snapshotQty) > QTY_EPSILON) {
+      const lotLabel = item.lotCode && item.lotCode !== DEFAULT_LOT_CODE ? ` (lô ${item.lotCode})` : '';
+      changed.push(`${item.product.code}${lotLabel}: lúc tạo phiếu ${snapshotQty}, hiện tại ${currentQty}`);
+    }
+  }
+
+  if (changed.length > 0) {
+    throw new ApiError(
+      HttpStatus.CONFLICT,
+      `Tồn kho đã thay đổi kể từ khi tạo phiếu kiểm kê. Hãy mở phiếu, lưu lại để cập nhật số hệ thống và kiểm đếm lại. ${changed.join('; ')}`,
+      changed
+    );
+  }
 }
 
 export const stockTakeService = {
@@ -223,8 +253,9 @@ export const stockTakeService = {
 
     const items = await buildItemsWithSnapshot(payload.warehouseId, payload.items);
 
-    const doc = await prisma.$transaction((tx) =>
-      stockTakeRepository.updateDraft(
+    const doc = await prisma.$transaction(async (tx) => {
+      await lockDraft(tx.stockTake, id, 'Không tìm thấy phiếu kiểm kê');
+      return stockTakeRepository.updateDraft(
         id,
         {
           warehouseId: payload.warehouseId,
@@ -233,16 +264,23 @@ export const stockTakeService = {
         },
         items,
         tx
-      )
-    );
+      );
+    });
 
     return mapStockTake(doc);
   },
 
   async confirm(id, userId, meta = {}) {
     const confirmed = await prisma.$transaction(async (tx) => {
+      await lockDraft(tx.stockTake, id, 'Không tìm thấy phiếu kiểm kê');
       const doc = await stockTakeRepository.findById(id, tx);
-      await assertDraft(doc);
+      await inventoryRepository.lockStock(
+        doc.warehouseId,
+        doc.items.map((item) => item.productId),
+        tx
+      );
+
+      await assertSnapshotUnchanged(doc, tx);
 
       for (const item of doc.items) {
         if (item.product.status !== 'ACTIVE') {
@@ -281,24 +319,22 @@ export const stockTakeService = {
       ...meta,
     });
 
-    return mapStockTake(confirmed);
+    const mapped = mapStockTake(confirmed);
+    telegramService.afterConfirm('stock-take', mapped);
+    return mapped;
   },
 
   async cancel(id) {
-    const existing = await stockTakeRepository.findById(id);
-    await assertDraft(existing);
+    await transitionDraft(prisma.stockTake, id, { status: 'CANCELLED' }, 'Không tìm thấy phiếu kiểm kê');
+    const cancelled = await stockTakeRepository.findById(id);
 
-    const cancelled = await stockTakeRepository.updateStatus(id, {
-      status: 'CANCELLED',
-    });
-
-    return mapStockTake(cancelled);
+    const mapped = mapStockTake(cancelled);
+    telegramService.afterCancel('stock-take', mapped);
+    return mapped;
   },
 
   async remove(id) {
-    const existing = await stockTakeRepository.findById(id);
-    await assertDraft(existing);
-    await stockTakeRepository.delete(id);
+    await deleteDraft(prisma.stockTake, id, 'Không tìm thấy phiếu kiểm kê');
     return null;
   },
 };

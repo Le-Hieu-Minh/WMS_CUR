@@ -1,12 +1,15 @@
 import { prisma } from '../../config/database.js';
 import { ApiError, HttpStatus } from '../../utils/apiError.js';
 import { buildPagination, parsePagination } from '../../utils/pagination.js';
+import { nextDocumentCode } from '../../utils/documentCode.js';
+import { deleteDraft, lockDraft, transitionDraft } from '../../utils/draftGuard.js';
 import {
   inventoryRepository,
   normalizeLotCode,
 } from '../inventory/inventory.repository.js';
 import { DEFAULT_LOT_CODE, itemLotKey, parseExpiryDate } from '../inventory/inventoryLot.utils.js';
 import { auditService } from '../audit-log/audit.service.js';
+import { telegramService } from '../telegram/telegram.service.js';
 import { stockAdjustmentRepository } from './stockAdjustment.repository.js';
 
 function toNumber(value) {
@@ -68,11 +71,8 @@ function parseDate(value) {
   return date;
 }
 
-async function generateCode() {
-  const now = new Date();
-  const prefix = `SA-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-`;
-  const count = await stockAdjustmentRepository.countByCodePrefix(prefix);
-  return `${prefix}${String(count + 1).padStart(4, '0')}`;
+function generateCode() {
+  return nextDocumentCode('SA');
 }
 
 async function assertDraft(doc) {
@@ -171,8 +171,9 @@ export const stockAdjustmentService = {
     const existing = await stockAdjustmentRepository.findById(id);
     await assertDraft(existing);
     const items = await validateItems(payload.warehouseId, payload.items);
-    const doc = await prisma.$transaction((tx) =>
-      stockAdjustmentRepository.updateDraft(
+    const doc = await prisma.$transaction(async (tx) => {
+      await lockDraft(tx.stockAdjustment, id, 'Không tìm thấy phiếu điều chỉnh');
+      return stockAdjustmentRepository.updateDraft(
         id,
         {
           warehouseId: payload.warehouseId,
@@ -182,15 +183,20 @@ export const stockAdjustmentService = {
         },
         items,
         tx
-      )
-    );
+      );
+    });
     return mapDoc(doc);
   },
 
   async confirm(id, userId, meta = {}) {
     const confirmed = await prisma.$transaction(async (tx) => {
+      await lockDraft(tx.stockAdjustment, id, 'Không tìm thấy phiếu điều chỉnh');
       const doc = await stockAdjustmentRepository.findById(id, tx);
-      await assertDraft(doc);
+      await inventoryRepository.lockStock(
+        doc.warehouseId,
+        doc.items.map((item) => item.productId),
+        tx
+      );
 
       for (const item of doc.items) {
         if (item.product.status !== 'ACTIVE') {
@@ -240,19 +246,20 @@ export const stockAdjustmentService = {
       ...meta,
     });
 
-    return mapDoc(confirmed);
+    const mapped = mapDoc(confirmed);
+    telegramService.afterConfirm('stock-adjustment', mapped);
+    return mapped;
   },
 
   async cancel(id) {
-    const existing = await stockAdjustmentRepository.findById(id);
-    await assertDraft(existing);
-    return mapDoc(await stockAdjustmentRepository.updateStatus(id, { status: 'CANCELLED' }));
+    await transitionDraft(prisma.stockAdjustment, id, { status: 'CANCELLED' }, 'Không tìm thấy phiếu điều chỉnh');
+    const mapped = mapDoc(await stockAdjustmentRepository.findById(id));
+    telegramService.afterCancel('stock-adjustment', mapped);
+    return mapped;
   },
 
   async remove(id) {
-    const existing = await stockAdjustmentRepository.findById(id);
-    await assertDraft(existing);
-    await stockAdjustmentRepository.delete(id);
+    await deleteDraft(prisma.stockAdjustment, id, 'Không tìm thấy phiếu điều chỉnh');
     return null;
   },
 };
