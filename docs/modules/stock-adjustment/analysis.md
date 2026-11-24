@@ -30,13 +30,14 @@ flowchart LR
 | Use case | Type | Ghi chú |
 |----------|------|---------|
 | Hàng hư hỏng | DECREASE | reason mô tả |
+| Hủy hàng hết hạn | DECREASE | Chọn đúng lô hết hạn |
 | Tìm thấy thêm | INCREASE | |
 | Kiểm kê chuẩn hóa | Stock Take | Không dùng SA |
 | Nhập từ NCC | GR | Không dùng SA |
 
 ## Technical Design
 
-`validateItems` không đọc tồn lúc draft — chỉ validate master data. Check tồn khi **confirm** cho DECREASE.
+`validateItems` không kiểm tra số lượng tồn lúc draft; với SP `trackExpiry` + DECREASE chỉ kiểm tra lô có trong kho. Check tồn khi **confirm** cho DECREASE.
 
 Enum Prisma `AdjustmentType`: INCREASE, DECREASE.
 
@@ -46,7 +47,7 @@ Tables `stock_adjustments`, `stock_adjustment_items`. Xem [database.md](./databa
 
 ## Validation
 
-reason 3–500 chars; quantity positive; unique product per document.
+reason 3–500 chars; quantity positive; unique product + lot per document.
 
 ## Security
 

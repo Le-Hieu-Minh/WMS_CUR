@@ -1023,4 +1023,142 @@ describeIntegration('P0 API (integration)', () => {
       expect((await authGet(adminToken, '/audit-logs?dateFrom=abc')).status).toBe(400);
     });
   });
+
+  describe('Stock adjustment by lot', () => {
+    let product;
+
+    // Một lô đã hết hạn và một lô còn hạn, mỗi lô 10.
+    beforeAll(async () => {
+      const created = await authPost(managerToken, '/products', {
+        code: 'PRD-ADJ-LOT',
+        name: 'Sản phẩm điều chỉnh lô',
+        trackExpiry: true,
+      });
+      product = created.body.data;
+
+      const receipt = await authPost(
+        managerToken,
+        '/goods-receipts',
+        receiptPayload({
+          receiptDate: '2026-01-10',
+          items: [
+            { productId: product.id, lotCode: 'ADJ-OLD', expiryDate: '2026-01-15', quantity: 10 },
+            { productId: product.id, lotCode: 'ADJ-NEW', expiryDate: '2035-01-15', quantity: 10 },
+          ],
+        })
+      );
+      const res = await authPost(managerToken, `/goods-receipts/${receipt.body.data.id}/confirm`);
+      expect(res.status).toBe(200);
+    });
+
+    function payload(items) {
+      return {
+        warehouseId: integrationEnv.fixtures.warehouse.id,
+        adjustDate: '2026-02-01',
+        reason: 'Hủy hàng theo lô',
+        items: items.map((item) => ({ productId: product.id, type: 'DECREASE', ...item })),
+      };
+    }
+
+    const create = (items) => authPost(managerToken, '/stock-adjustments', payload(items));
+    const confirm = (id) => authPost(managerToken, `/stock-adjustments/${id}/confirm`);
+
+    async function lotQuantities() {
+      const lots = await integrationEnv.prisma.inventoryLot.findMany({ where: { productId: product.id } });
+      return Object.fromEntries(lots.map((lot) => [lot.lotCode, Number(lot.quantity)]));
+    }
+
+    it('requires a lot when decreasing a product with expiry tracking', async () => {
+      expect((await create([{ quantity: 1 }])).status).toBe(400);
+      expect((await create([{ quantity: 1, lotCode: '  ' }])).status).toBe(400);
+    });
+
+    it('rejects a lot that does not exist in the warehouse', async () => {
+      const res = await create([{ quantity: 1, lotCode: 'KHONG-CO' }]);
+      expect(res.status).toBe(400);
+      expect(res.body.message).toContain('KHONG-CO');
+    });
+
+    it('writes off an expired lot and leaves other lots untouched', async () => {
+      const created = await create([{ quantity: 4, lotCode: 'adj-old' }]);
+      expect(created.status).toBe(201);
+      expect(created.body.data.items[0]).toMatchObject({ lotCode: 'ADJ-OLD' });
+      expect(created.body.data.items[0].expiryDate.slice(0, 10)).toBe('2026-01-15');
+
+      expect((await confirm(created.body.data.id)).status).toBe(200);
+      expect(await lotQuantities()).toEqual({ 'ADJ-OLD': 6, 'ADJ-NEW': 10 });
+    });
+
+    it('decreases the chosen lot even when another lot expires first', async () => {
+      const created = await create([{ quantity: 3, lotCode: 'ADJ-NEW' }]);
+      expect((await confirm(created.body.data.id)).status).toBe(200);
+      expect(await lotQuantities()).toEqual({ 'ADJ-OLD': 6, 'ADJ-NEW': 7 });
+    });
+
+    it('decreases several lots of one product in the same document', async () => {
+      const created = await create([
+        { quantity: 1, lotCode: 'ADJ-OLD' },
+        { quantity: 2, lotCode: 'ADJ-NEW' },
+      ]);
+      expect((await confirm(created.body.data.id)).status).toBe(200);
+      expect(await lotQuantities()).toEqual({ 'ADJ-OLD': 5, 'ADJ-NEW': 5 });
+
+      const total = await integrationEnv.prisma.inventory.findFirst({ where: { productId: product.id } });
+      expect(Number(total.quantity)).toBe(10);
+    });
+
+    it('returns 409 without touching stock when the chosen lot is short, even if other lots have enough', async () => {
+      const created = await create([
+        { quantity: 1, lotCode: 'ADJ-NEW' },
+        { quantity: 8, lotCode: 'ADJ-OLD' },
+      ]);
+      const res = await confirm(created.body.data.id);
+      expect(res.status).toBe(409);
+      expect(res.body.message).toContain('ADJ-OLD');
+      expect(await lotQuantities()).toEqual({ 'ADJ-OLD': 5, 'ADJ-NEW': 5 });
+    });
+
+    it('refuses to confirm an old draft without a chosen lot, and accepts it after editing', async () => {
+      const created = await create([{ quantity: 1, lotCode: 'ADJ-NEW' }]);
+      const id = created.body.data.id;
+      await integrationEnv.prisma.stockAdjustmentItem.updateMany({
+        where: { stockAdjustmentId: id },
+        data: { lotCode: 'DEFAULT', expiryDate: null },
+      });
+
+      const res = await confirm(id);
+      expect(res.status).toBe(409);
+      expect(res.body.message).toContain('chọn lô');
+      expect(await lotQuantities()).toEqual({ 'ADJ-OLD': 5, 'ADJ-NEW': 5 });
+
+      const updated = await authPut(
+        managerToken,
+        `/stock-adjustments/${id}`,
+        payload([{ quantity: 1, lotCode: 'ADJ-NEW' }])
+      );
+      expect(updated.status).toBe(200);
+      expect((await confirm(id)).status).toBe(200);
+      expect(await lotQuantities()).toEqual({ 'ADJ-OLD': 5, 'ADJ-NEW': 4 });
+    });
+
+    it('still blocks expired lots on goods issues', async () => {
+      const created = await authPost(
+        managerToken,
+        '/goods-issues',
+        issuePayload({ items: [{ productId: product.id, quantity: 5, unitPrice: 1 }] })
+      );
+      const res = await authPost(managerToken, `/goods-issues/${created.body.data.id}/confirm`);
+      expect(res.status).toBe(409);
+      expect(await lotQuantities()).toEqual({ 'ADJ-OLD': 5, 'ADJ-NEW': 4 });
+    });
+  });
+
+  describe('Staff access to administration', () => {
+    it.each(['/users', '/users/meta/roles', '/roles', '/roles/meta/permissions', '/audit-logs'])(
+      'returns 403 for %s',
+      async (path) => {
+        expect((await authGet(staffToken, path)).status).toBe(403);
+      }
+    );
+  });
 });

@@ -106,31 +106,88 @@ async function validateItems(warehouseId, items) {
     throw new ApiError(HttpStatus.BAD_REQUEST, `Sản phẩm ${inactive.code} đã ngừng hoạt động`);
   }
 
-  return items.map((item) => {
+  const result = [];
+  for (const item of items) {
     const product = productsById.get(item.productId);
     const lotCode = product?.trackExpiry
       ? normalizeLotCode(item.lotCode)
       : DEFAULT_LOT_CODE;
-    const expiryDate = parseExpiryDate(item.expiryDate);
+    let expiryDate = null;
 
     if (product?.trackExpiry && item.type === 'INCREASE') {
       if (!item.lotCode || lotCode === DEFAULT_LOT_CODE) {
         throw new ApiError(HttpStatus.BAD_REQUEST, `Sản phẩm ${product.code} yêu cầu mã lô khi tăng tồn`);
       }
+      expiryDate = parseExpiryDate(item.expiryDate);
       if (!expiryDate) {
         throw new ApiError(HttpStatus.BAD_REQUEST, `Sản phẩm ${product.code} yêu cầu ngày hết hạn khi tăng tồn`);
       }
     }
 
-    return {
+    if (product?.trackExpiry && item.type === 'DECREASE') {
+      if (!item.lotCode) {
+        throw new ApiError(HttpStatus.BAD_REQUEST, `Sản phẩm ${product.code} cần chọn lô khi giảm tồn`);
+      }
+      const lot = await inventoryRepository.findLotByKey(warehouseId, item.productId, lotCode);
+      if (!lot) {
+        throw new ApiError(
+          HttpStatus.BAD_REQUEST,
+          `Lô ${lotCode} của sản phẩm ${product.code} không có trong kho`
+        );
+      }
+      expiryDate = lot.expiryDate;
+    }
+
+    result.push({
       productId: item.productId,
       lotCode,
-      expiryDate: product?.trackExpiry && item.type === 'INCREASE' ? expiryDate : null,
+      expiryDate,
       type: item.type,
       quantity: item.quantity,
       note: item.note || null,
-    };
+    });
+  }
+
+  return result;
+}
+
+/**
+ * Giảm tồn của một dòng điều chỉnh. Sản phẩm có HSD trừ đúng lô đã chọn, kể cả lô hết hạn
+ * (để hủy hàng). Sản phẩm không có HSD trừ theo FEFO như phiếu xuất.
+ */
+async function decreaseStockForItem(warehouseId, item, tx) {
+  const { product } = item;
+
+  if (!product.trackExpiry) {
+    const result = await inventoryRepository.decreaseLotFefo(warehouseId, item.productId, item.quantity, tx);
+    if (!result.ok) {
+      throw new ApiError(
+        HttpStatus.CONFLICT,
+        `Không đủ tồn kho cho sản phẩm ${product.code}. Hiện có: ${result.available}`
+      );
+    }
+    return;
+  }
+
+  const lot = await inventoryRepository.findLotByKey(warehouseId, item.productId, item.lotCode, tx);
+  if (!lot && item.lotCode === DEFAULT_LOT_CODE) {
+    // Nháp lập trước khi có chức năng chọn lô
+    throw new ApiError(
+      HttpStatus.CONFLICT,
+      `Dòng giảm tồn của sản phẩm ${product.code} chưa chọn lô. Hãy sửa phiếu và chọn lô rồi xác nhận lại`
+    );
+  }
+
+  const result = await inventoryRepository.decreaseStock(warehouseId, item.productId, item.quantity, tx, {
+    lotCode: item.lotCode,
+    blockExpired: false,
   });
+  if (!result.ok) {
+    throw new ApiError(
+      HttpStatus.CONFLICT,
+      `Không đủ tồn ở lô ${item.lotCode} của sản phẩm ${product.code}. Hiện có: ${result.available}`
+    );
+  }
 }
 
 export const stockAdjustmentService = {
@@ -215,18 +272,7 @@ export const stockAdjustmentService = {
             tx
           );
         } else {
-          const result = await inventoryRepository.decreaseLotFefo(
-            doc.warehouseId,
-            item.productId,
-            item.quantity,
-            tx
-          );
-          if (!result.ok) {
-            throw new ApiError(
-              HttpStatus.CONFLICT,
-              `Không đủ tồn kho cho sản phẩm ${item.product.code}. Hiện có: ${result.available}`
-            );
-          }
+          await decreaseStockForItem(doc.warehouseId, item, tx);
         }
       }
 

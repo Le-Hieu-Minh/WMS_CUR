@@ -74,7 +74,7 @@ flowchart LR
 | BR-P03 | Tồn kho chỉ thay đổi khi phiếu ở trạng thái `CONFIRMED` |
 | BR-P04 | Không cho phép tồn kho âm khi xuất / giảm tồn |
 | BR-P05 | Mọi API nghiệp vụ yêu cầu JWT + permission tương ứng |
-| BR-P06 | SP `trackExpiry`: nhập/điều chỉnh tăng cần lô+HSD; xuất/giảm dùng FEFO |
+| BR-P06 | SP `trackExpiry`: nhập/điều chỉnh tăng cần lô+HSD; xuất dùng FEFO (chặn lô hết hạn); điều chỉnh giảm chọn lô (cho phép lô hết hạn) |
 | BR-P07 | Soft delete master data qua `INACTIVE`; UI có kích hoạt lại |
 
 ## Technical Design

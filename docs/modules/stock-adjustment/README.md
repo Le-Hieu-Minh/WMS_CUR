@@ -20,8 +20,8 @@ Xử lý hư hỏng, mất mát, phát hiện thừa, hoặc điều chỉnh l�
 | Trong phạm vi | Ngoài phạm vi |
 |---------------|---------------|
 | Phiếu DRAFT → CONFIRMED/CANCELLED | Reverse CONFIRMED |
-| INCREASE / DECREASE từng dòng (+ lô/HSD khi tăng SP trackExpiry) | Điều chỉnh âm tồn (DECREASE vượt tồn) |
-| Lý do bắt buộc (reason) | Multi-step approval; chọn lô khi DECREASE (dùng FEFO) |
+| INCREASE / DECREASE từng dòng (SP trackExpiry: tăng nhập lô/HSD, giảm chọn lô) | Điều chỉnh âm tồn (DECREASE vượt tồn) |
+| Lý do bắt buộc (reason) | Multi-step approval |
 
 ## Workflow
 
@@ -44,7 +44,7 @@ stateDiagram-v2
 | BR-SA-02 | `type`: INCREASE hoặc DECREASE |
 | BR-SA-03 | `quantity > 0` mọi dòng |
 | BR-SA-04 | DECREASE: tồn sau ≥ 0; không đủ → 409 Conflict |
-| BR-SA-05 | INCREASE: `increaseLot`; DECREASE: `decreaseLotFefo` |
+| BR-SA-05 | INCREASE: `increaseLot`; DECREASE: SP `trackExpiry` trừ đúng lô đã chọn (`decreaseStock`, gồm lô hết hạn); SP khác dùng `decreaseLotFefo` |
 | BR-SA-06 | `reason` bắt buộc, min 3 ký tự |
 | BR-SA-07 | Không trùng `productId` + `lotCode` trong cùng phiếu |
 | BR-SA-08 | Mã: `SA-YYYYMMDD-####` |
@@ -92,7 +92,7 @@ Khác Stock Take: adjustment **cộng/trừ** quantity, không set absolute.
 - [x] DECREASE guard
 - [x] Validation tests
 - [x] Audit on confirm
-- [ ] Integration test DECREASE insufficient stock
+- [x] Integration test DECREASE insufficient stock, theo lô
 
 ## Tài liệu con
 

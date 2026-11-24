@@ -21,7 +21,7 @@ Read model + internal write API qua repository.
 | Goods Receipt | `increaseLot` | Confirm phiếu nhập (theo lô + HSD) |
 | Goods Issue | `decreaseLotFefo` | Confirm phiếu xuất (FEFO, chặn lô hết hạn) |
 | Stock Take | `setLotQuantity` | Confirm kiểm kê (ghi đè số đếm theo lô) |
-| Stock Adjustment | `increaseLot` / `decreaseLotFefo` | Confirm điều chỉnh +/- |
+| Stock Adjustment | `increaseLot` / `decreaseStock` / `decreaseLotFefo` | Confirm điều chỉnh +/- |
 
 Mỗi mutation lô gọi `syncAggregate` → cập nhật `inventories.quantity` = SUM các lô. Wrapper `increaseStock` / `decreaseStock` / `setStock` vẫn tồn tại (default lot) nhưng module chứng từ dùng trực tiếp lot methods.
 

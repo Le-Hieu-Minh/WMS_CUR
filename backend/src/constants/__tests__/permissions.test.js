@@ -21,6 +21,11 @@ describe('default role permissions', () => {
     expect(granted('STAFF', `${module}:delete`)).toBe(false);
   });
 
+  it('Staff has no access to users, roles or audit logs', () => {
+    const forbidden = ROLE_DEFINITIONS.STAFF.permissions.filter((code) => /^(user|role|audit-log):/.test(code));
+    expect(forbidden).toEqual([]);
+  });
+
   it('Staff only views stock adjustments and master data', () => {
     expect(granted('STAFF', 'stock-adjustment:read')).toBe(true);
     expect(granted('STAFF', 'stock-adjustment:create')).toBe(false);

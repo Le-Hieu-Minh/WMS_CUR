@@ -22,6 +22,7 @@ import { StatusBadge } from '@/components/shared/StatusBadge';
 import { usePermissions } from '@/hooks/usePermissions';
 import { todayISO } from '@/lib/date';
 import { productApi, warehouseApi } from '@/features/master-data/api/masterDataApi';
+import { LotSelect } from '@/features/stock-adjustments/components/LotSelect';
 import { stockAdjustmentApi } from '@/features/stock-adjustments/api/stockAdjustmentApi';
 import { stockAdjustmentSchema } from '@/features/stock-adjustments/schemas/stockAdjustmentSchema';
 
@@ -53,7 +54,7 @@ function emptyForm() {
 function mapItemForForm(item) {
   return {
     productId: item.productId,
-    lotCode: item.lotCode && item.lotCode !== DEFAULT_LOT_CODE ? item.lotCode : item.lotCode || '',
+    lotCode: item.lotCode === DEFAULT_LOT_CODE && !item.expiryDate ? '' : item.lotCode || '',
     expiryDate: formatExpiry(item.expiryDate),
     type: item.type,
     quantity: item.quantity,
@@ -108,6 +109,7 @@ export default function StockAdjustmentsPage() {
     control,
     handleSubmit,
     reset,
+    setError,
     setValue,
     watch,
     formState: { errors, isSubmitting },
@@ -212,6 +214,20 @@ export default function StockAdjustmentsPage() {
 
   const onSubmit = async (values) => {
     setFormError('');
+
+    const missingLots = values.items
+      .map((item, index) => ({ item, index }))
+      .filter(
+        ({ item }) =>
+          item.type === 'DECREASE' && productMap.get(item.productId)?.trackExpiry && !item.lotCode
+      );
+    if (missingLots.length > 0) {
+      missingLots.forEach(({ index }) =>
+        setError(`items.${index}.lotCode`, { type: 'manual', message: 'Chọn lô cần giảm' })
+      );
+      return;
+    }
+
     const payload = {
       warehouseId: values.warehouseId,
       adjustDate: values.adjustDate,
@@ -377,7 +393,13 @@ export default function StockAdjustmentsPage() {
                 <Label>Kho *</Label>
                 <Select
                   value={warehouseId || undefined}
-                  onValueChange={(v) => setValue('warehouseId', v, { shouldValidate: true })}
+                  onValueChange={(v) => {
+                    setValue('warehouseId', v, { shouldValidate: true });
+                    // Lô thuộc về kho cũ, phải chọn lại
+                    watch('items').forEach((item, index) => {
+                      if (item.type === 'DECREASE') setValue(`items.${index}.lotCode`, '');
+                    });
+                  }}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Chọn kho" />
@@ -420,11 +442,13 @@ export default function StockAdjustmentsPage() {
                   const selectedProductId = watchedItems?.[index]?.productId;
                   const itemType = watchedItems?.[index]?.type;
                   const selectedProduct = productMap.get(selectedProductId);
-                  const needLot = Boolean(selectedProduct?.trackExpiry && itemType === 'INCREASE');
+                  const trackExpiry = Boolean(selectedProduct?.trackExpiry);
+                  const needLot = trackExpiry && itemType === 'INCREASE';
+                  const pickLot = trackExpiry && itemType === 'DECREASE';
 
                   return (
                     <div key={field.id} className="grid gap-2 rounded-md border p-3 sm:grid-cols-12">
-                      <div className={needLot ? 'sm:col-span-3' : 'sm:col-span-5'}>
+                      <div className={needLot || pickLot ? 'sm:col-span-3' : 'sm:col-span-5'}>
                         <Select
                           value={selectedProductId || undefined}
                           onValueChange={(v) => {
@@ -458,10 +482,8 @@ export default function StockAdjustmentsPage() {
                           value={itemType || undefined}
                           onValueChange={(v) => {
                             setValue(`items.${index}.type`, v, { shouldValidate: true });
-                            if (v !== 'INCREASE') {
-                              setValue(`items.${index}.lotCode`, '');
-                              setValue(`items.${index}.expiryDate`, '');
-                            }
+                            setValue(`items.${index}.lotCode`, '');
+                            setValue(`items.${index}.expiryDate`, '');
                           }}
                         >
                           <SelectTrigger>
@@ -473,6 +495,19 @@ export default function StockAdjustmentsPage() {
                           </SelectContent>
                         </Select>
                       </div>
+                      {pickLot && (
+                        <div className="sm:col-span-4">
+                          <LotSelect
+                            warehouseId={warehouseId}
+                            productId={selectedProductId}
+                            value={watchedItems?.[index]?.lotCode}
+                            onChange={(v) => setValue(`items.${index}.lotCode`, v, { shouldValidate: true })}
+                          />
+                          {errors.items?.[index]?.lotCode && (
+                            <p className="text-sm text-destructive">{errors.items[index].lotCode.message}</p>
+                          )}
+                        </div>
+                      )}
                       {needLot && (
                         <>
                           <div className="sm:col-span-2">
@@ -486,7 +521,7 @@ export default function StockAdjustmentsPage() {
                       <div className="sm:col-span-2">
                         <Input type="number" step="0.001" placeholder="SL" {...register(`items.${index}.quantity`)} />
                       </div>
-                      {!needLot && (
+                      {!needLot && !pickLot && (
                         <div className="sm:col-span-2">
                           <Input placeholder="Ghi chú" {...register(`items.${index}.note`)} />
                         </div>
@@ -502,7 +537,7 @@ export default function StockAdjustmentsPage() {
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
-                      {needLot && (
+                      {(needLot || pickLot) && (
                         <div className="sm:col-span-12">
                           <Input placeholder="Ghi chú dòng" {...register(`items.${index}.note`)} />
                         </div>
@@ -512,7 +547,7 @@ export default function StockAdjustmentsPage() {
                 })}
               </div>
               <p className="text-xs text-muted-foreground">
-                Giảm tồn SP có HSD dùng FEFO (không chọn lô). Tăng tồn SP có HSD bắt buộc mã lô + HSD.
+                SP có HSD: giảm tồn phải chọn lô (kể cả lô đã hết hạn để hủy hàng), tăng tồn phải nhập mã lô và HSD.
               </p>
             </div>
 

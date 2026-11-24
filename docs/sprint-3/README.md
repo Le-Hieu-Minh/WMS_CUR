@@ -34,7 +34,7 @@ flowchart TD
     end
     LOT[(inventory_lots)]
     ST -->|confirm setLotQuantity| LOT
-    SA -->|confirm increaseLot / decreaseLotFefo| LOT
+    SA -->|confirm increaseLot / decreaseStock / decreaseLotFefo| LOT
     LOT -->|syncAggregate| INV[(inventories)]
     ST --> AL
     SA --> AL

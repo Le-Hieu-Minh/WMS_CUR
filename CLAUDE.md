@@ -60,7 +60,7 @@ Documents: `:update` edits drafts, `:confirm` is required to confirm or cancel. 
 ### Inventory model (the core of the system)
 
 - `inventory_lots` (warehouse + product + lotCode) is the source of truth. `inventories` is a per-warehouse/product aggregate recomputed by `syncAggregate`. Change stock only through `inventoryRepository`, inside a transaction, never by writing either table directly.
-- Products with `trackExpiry` require a lot code and expiry date on inbound lines; all others use lot `DEFAULT`. Issues and DECREASE adjustments consume lots first-expired-first-out and skip expired lots.
+- Products with `trackExpiry` require a lot code and expiry date on inbound lines; all others use lot `DEFAULT`. Issues consume lots first-expired-first-out and skip expired lots. DECREASE adjustments on `trackExpiry` products take the chosen lot, expired or not (that is how expired goods are written off); other products use FEFO.
 - The four documents (goods-receipt GR, goods-issue GI, stock-take ST, stock-adjustment SA) share one lifecycle: DRAFT → CONFIRMED or CANCELLED. Only confirm changes stock; confirmed documents cannot be edited or reversed. Keep changes consistent across all four services and pages, which are near-duplicates.
 - The confirm pattern is: `lockDraft` (row lock; 409 if not draft) → re-read the document in the tx → `inventoryRepository.lockStock` (advisory locks in sorted product order, to avoid deadlocks) → mutate → set status. Audit logging and Telegram notifications run after commit and are best-effort.
 - Stock takes snapshot `systemQty` on save and refuse to confirm (409) if stock has changed since.

@@ -6,7 +6,7 @@ UI phiếu điều chỉnh tại `/stock-adjustments`, feature `frontend/src/fea
 
 ## Purpose
 
-Form tạo/sửa phiếu với chọn loại INCREASE/DECREASE, lý do, lot/HSD (khi INCREASE SP `trackExpiry`) và confirm có kiểm tra quyền.
+Form tạo/sửa phiếu với chọn loại INCREASE/DECREASE, lý do, lot/HSD (INCREASE SP `trackExpiry`), chọn lô qua `LotSelect` (DECREASE SP `trackExpiry`) và confirm có kiểm tra quyền.
 
 ## Scope
 
@@ -63,4 +63,4 @@ Schema test: `schemas/__tests__/stockAdjustmentSchema.test.js`.
 - [x] CRUD UI
 - [x] Type select INCREASE/DECREASE
 - [x] Reason field
-- [ ] Show current stock hint on DECREASE (future UX)
+- [x] Hiện tồn từng lô khi DECREASE SP `trackExpiry`

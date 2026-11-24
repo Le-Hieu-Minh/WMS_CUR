@@ -77,7 +77,7 @@ export const ROLE_DEFINITIONS = {
     description: 'Nhân viên kho',
     permissions: PERMISSIONS.filter(
       (p) =>
-        (p.code.endsWith(':read') && !p.code.startsWith('audit-log:')) ||
+        (p.code.endsWith(':read') && !['user', 'role', 'audit-log'].includes(p.module)) ||
         STAFF_DRAFT_PERMISSIONS.includes(p.code)
     ).map((p) => p.code),
   },

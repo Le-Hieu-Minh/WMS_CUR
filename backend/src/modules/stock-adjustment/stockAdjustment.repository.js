@@ -13,7 +13,7 @@ const detailInclude = {
   items: {
     include: {
       product: {
-        select: { id: true, code: true, name: true, unit: true, status: true },
+        select: { id: true, code: true, name: true, unit: true, status: true, trackExpiry: true },
       },
     },
     orderBy: { createdAt: 'asc' },

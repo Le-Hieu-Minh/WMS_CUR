@@ -94,7 +94,7 @@ Sau GR confirm +100 và GI confirm -30 → tồn = 70 (nếu ban đầu 0).
 
 ## Notes
 
-Stock Take dùng `setLotQuantity`; Adjustment dùng `increaseLot` / `decreaseLotFefo`.
+Stock Take dùng `setLotQuantity`; Adjustment dùng `increaseLot` / `decreaseStock` (theo lô, SP có HSD) / `decreaseLotFefo`.
 
 ## Checklist
 

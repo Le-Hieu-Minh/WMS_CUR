@@ -18,7 +18,7 @@ Change → validation test → manual confirm → inventory verify.
 
 ## Business Rules
 
-Never skip decreaseLotFefo ok check. Keep transaction boundary on confirm.
+Never skip the decreaseStock / decreaseLotFefo ok check. Keep transaction boundary on confirm.
 
 ## Technical Design
 

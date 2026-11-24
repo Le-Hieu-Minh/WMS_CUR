@@ -25,7 +25,7 @@ Menu **Điều chỉnh tồn** (`/stock-adjustments`).
 | Loại | Ý nghĩa | Lưu ý |
 |------|---------|-------|
 | Tăng (INCREASE) | Cộng thêm vào tồn | SP chưa có tồn vẫn tạo được |
-| Giảm (DECREASE) | Trừ khỏi tồn | Không trừ quá tồn hiện có |
+| Giảm (DECREASE) | Trừ khỏi tồn | Không trừ quá tồn hiện có. SP có HSD: chọn lô, kể cả lô hết hạn để hủy hàng |
 
 Không sửa phiếu đã xác nhận. Kiểm kê định kỳ nên dùng **Kiểm kê**, không dùng điều chỉnh.
 
