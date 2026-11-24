@@ -2,7 +2,7 @@
 
 ## Overview
 
-Bảng **`inventories`** — snapshot tồn theo cặp kho × sản phẩm.
+Bảng **`inventory_lots`** (nguồn ghi) và **`inventories`** (aggregate sync) — tồn theo kho × sản phẩm × lô.
 
 ## Purpose
 
@@ -10,13 +10,15 @@ Schema reference và ràng buộc unique.
 
 ## Scope
 
-Một bảng; không bảng movement.
+Hai bảng tồn (`inventory_lots`, `inventories`); không bảng movement.
 
 ## Workflow
 
 ```text
-INSERT/UPDATE triggered by:
-  increaseStock | decreaseStock | setStock (application)
+INSERT/UPDATE inventory_lots triggered by:
+  increaseLot | decreaseLotFefo | setLotQuantity (application)
+→ syncAggregate recalculates inventories.quantity = SUM(lots)
+Wrappers increaseStock/decreaseStock/setStock delegate to lot methods
 Never direct user SQL in production
 ```
 
@@ -26,18 +28,26 @@ Never direct user SQL in production
 |------|----------------|
 | Unique pair | @@unique([warehouseId, productId]) |
 | quantity default 0 | @default(0) |
-| No negative at DB | Application decreaseStock |
+| No negative at DB | Application decreaseLotFefo / decreaseStock |
 
 ## Technical Design
 
 ```prisma
+model InventoryLot {
+  warehouseId String
+  productId   String
+  lotCode     String
+  expiryDate  DateTime? @db.Date
+  quantity    Decimal   @default(0) @db.Decimal(15, 3)
+  receivedAt  DateTime
+  @@unique([warehouseId, productId, lotCode])
+  @@map("inventory_lots")
+}
+
 model Inventory {
-  id          String   @id @default(uuid())
   warehouseId String
   productId   String
   quantity    Decimal  @default(0) @db.Decimal(15, 3)
-  createdAt   DateTime
-  updatedAt   DateTime
   @@unique([warehouseId, productId])
   @@map("inventories")
 }
@@ -65,19 +75,26 @@ model Inventory {
 
 | Method | Hành vi |
 |--------|---------|
-| increaseStock | upsert increment |
-| decreaseStock | check >= qty then decrement |
-| setStock | upsert absolute qty (stock take) |
-| findByWarehouseAndProduct | lookup |
+| **increaseLot** | upsert/increment lô; sync aggregate |
+| **decreaseLotFefo** | phân bổ FEFO; `{ ok, available, allocations }`; sync aggregate |
+| **setLotQuantity** | ghi đè qty lô (stock take); sync aggregate |
+| findLotsByWarehouse / findLotsForProduct | đọc lô theo kho/SP |
+| previewFefoAllocation | dry-run decreaseLotFefo |
+| countExpiringLots | KPI sắp hết hạn / hết hạn (dashboard) |
+| increaseStock / decreaseStock / setStock | wrapper → lot methods + trả aggregate row |
+| findByWarehouseAndProduct | lookup aggregate |
 
 ### ERD
 
 ```mermaid
 erDiagram
+    warehouses ||--o{ inventory_lots : warehouse_id
+    products ||--o{ inventory_lots : product_id
+    inventory_lots }o..|| inventories : syncAggregate
     warehouses ||--o{ inventories : warehouse_id
     products ||--o{ inventories : product_id
-    goods_receipts }o..o{ inventories : confirm_increase
-    goods_issues }o..o{ inventories : confirm_decrease
+    goods_receipts }o..o{ inventory_lots : confirm_increaseLot
+    goods_issues }o..o{ inventory_lots : confirm_decreaseLotFefo
 ```
 
 (Dashed: logical update via app, không FK trực tiếp)
@@ -98,9 +115,9 @@ FK restrict: không xóa warehouse/product còn inventory row (và thường cò
 
 | Trước | Event | Sau |
 |-------|-------|-----|
-| no row | GR +10 | row qty=10 |
-| qty=10 | GI -3 | qty=7 |
-| qty=7 | ST set 5 | qty=5 |
+| no lot | GR increaseLot +10 | lot qty=10, aggregate=10 |
+| lot=10 | GI decreaseLotFefo -3 | lot/aggregate giảm theo FEFO |
+| lot=7 | ST setLotQuantity 5 | lot=5, aggregate sync |
 
 ## Design Decisions
 

@@ -20,18 +20,18 @@ Module `backend/src/modules/goods-issue/`.
 prisma.$transaction:
   assertDraft
   FOR item IN items:
-    decreaseStock → if !ok throw 409
+    decreaseLotFefo → if !ok throw 409
   updateStatus CONFIRMED
 auditService.log(GOODS_ISSUE_CONFIRM)
 ```
 
-### decreaseStock logic
+### decreaseLotFefo logic
 
 | Case | Result |
 |------|--------|
-| No inventory row | ok: false, available: 0 |
-| qty < decrease | ok: false, available: current |
-| qty >= decrease | ok: true, decrement |
+| No lots / insufficient non-expired qty | ok: false, available: sum eligible lots |
+| Enough qty across FEFO lots | ok: true, allocations[] per lot |
+| Expired lots | skipped when blockExpired (default) |
 
 ## Business Rules
 
@@ -80,6 +80,6 @@ Shared `inventoryRepository` với goods-receipt, stock-adjustment, stock-take.
 
 ## Checklist
 
-- [x] decreaseStock integration
+- [x] decreaseLotFefo integration
 - [x] Validation tests
 - [ ] Integration test insufficient stock

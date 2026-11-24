@@ -24,7 +24,7 @@ flowchart TD
     B --> C[Nhập counted_qty từng dòng]
     C --> D{Lưu DRAFT}
     D --> E{Confirm?}
-    E -->|Có| F[Transaction: setStock counted_qty]
+    E -->|Có| F[Transaction: setLotQuantity counted_qty]
     F --> G[CONFIRMED + Audit log]
     E -->|Không| H[Cancel hoặc sửa tiếp]
 ```
@@ -35,8 +35,8 @@ flowchart TD
 |----|-------|----------------|
 | BR-ST-01 | Phiếu CONFIRMED/CANCELLED không sửa được | `assertDraft()` |
 | BR-ST-02 | Mỗi SP một dòng duy nhất | Service + DB unique |
-| BR-ST-03 | SP ngừng hoạt động không confirm | Loop items trước setStock |
-| BR-ST-04 | Tồn mới = counted_qty (không cộng variance) | `setStock()` |
+| BR-ST-03 | SP ngừng hoạt động không confirm | Loop items trước setLotQuantity |
+| BR-ST-04 | Tồn mới = counted_qty (không cộng variance) | `setLotQuantity()` theo productId + lotCode |
 | BR-ST-05 | SP chưa có tồn → system_qty = 0 | `buildItemsWithSnapshot` |
 
 ## Technical Design
@@ -46,7 +46,7 @@ flowchart TD
 | `buildItemsWithSnapshot` | Đọc inventory, gán system_qty |
 | `mapItem` | Tính variance cho response |
 | `generateCode` | ST-YYYYMMDD-#### |
-| `inventoryRepository.setStock` | Upsert/update quantity |
+| `inventoryRepository.setLotQuantity` | Ghi đè qty lô → sync aggregate |
 
 Quan hệ: `StockTake` 1—N `StockTakeItem`; FK `warehouse`, `product`, `createdBy`, `confirmedBy`.
 

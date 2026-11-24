@@ -20,14 +20,17 @@ Cung cấp bức tranh sản phẩm để:
 
 - Hàng hóa, kho, nhà cung cấp, khách hàng
 - Nhập kho, xuất kho, tồn kho
+- **Lot / HSD cơ bản:** SP `trackExpiry`, nhập theo lô, xuất FEFO, tồn theo lô, kiểm kê/điều chỉnh có lô
+- Ảnh sản phẩm / avatar (Cloudflare R2)
 - Kiểm kê, điều chỉnh tồn kho
 - Dashboard, báo cáo (Excel/PDF)
 - Người dùng, vai trò, phân quyền
 - Nhật ký hoạt động (Audit Log)
+- Thông báo Telegram một chiều (xác nhận/hủy phiếu, tồn thấp, digest sáng)
 
 ### Ngoài phạm vi
 
-CRM · ERP · POS · AI · Chat · Notification · Socket Realtime · Workflow Approval · Purchase/Sales Order · Batch/Lot/Serial · Barcode/QR Scanner · Mobile App · Multi Company · Kế toán · Marketing
+CRM · ERP · POS · AI · Chat tương tác · Notification đa kênh (email/SMS/push) · Socket Realtime · Workflow Approval · Purchase/Sales Order · Serial number đầy đủ · Barcode/QR Scanner · Mobile App · Multi Company · Kế toán · Marketing
 
 > Không tự ý bổ sung các hạng mục ngoài phạm vi trừ khi được yêu cầu rõ.
 
@@ -43,6 +46,8 @@ Thao tác Master Data / Phiếu kho / Báo cáo
 Thay đổi tồn kho (khi confirm phiếu)
 ↓
 Ghi Audit Log (các thao tác quan trọng)
+↓
+Gửi Telegram (nếu đã cấu hình bot)
 ```
 
 ```mermaid
@@ -55,6 +60,9 @@ flowchart LR
   A --> G[Audit Log]
   C --> G
   E --> G
+  C --> T[Telegram]
+  E --> T
+  F --> T
 ```
 
 ## Business Rules
@@ -66,6 +74,8 @@ flowchart LR
 | BR-P03 | Tồn kho chỉ thay đổi khi phiếu ở trạng thái `CONFIRMED` |
 | BR-P04 | Không cho phép tồn kho âm khi xuất / giảm tồn |
 | BR-P05 | Mọi API nghiệp vụ yêu cầu JWT + permission tương ứng |
+| BR-P06 | SP `trackExpiry`: nhập/điều chỉnh tăng cần lô+HSD; xuất/giảm dùng FEFO |
+| BR-P07 | Soft delete master data qua `INACTIVE`; UI có kích hoạt lại |
 
 ## Technical Design
 

@@ -20,9 +20,11 @@ Duy trì catalog sản phẩm thống nhất, hỗ trợ định giá, cảnh b�
 
 | Trong phạm vi | Ngoài phạm vi |
 |--------------|---------------|
-| CRUD sản phẩm (soft delete) | Quản lý ảnh upload (chỉ URL) |
-| Lọc category, search, sort giá | BOM, variant, barcode |
-| Giá bán / giá vốn / minStock | Tính tồn thực tế (inventory) |
+| CRUD sản phẩm (soft delete) | BOM, variant, barcode |
+| Upload ảnh R2 (`imageUrl`) | Serial number |
+| `trackExpiry` + cảnh báo HSD | Tính tồn thực tế (inventory) |
+| Lọc category, search, sort giá | |
+| Giá bán / giá vốn / minStock | |
 
 ## Workflow
 
@@ -80,7 +82,7 @@ JWT + RBAC `product:*`. Chi tiết: [api.md](./api.md#security)
 | Quyết định | Lý do |
 |------------|-------|
 | Decimal(15,2) DB | Chính xác tiền tệ |
-| imageUrl BE only | FE chưa form upload |
+| imageUrl + R2 upload | FE `ImageUpload` folder `products`; BE lưu URL |
 | Category free-text | Chưa có bảng category riêng |
 
 ## Notes

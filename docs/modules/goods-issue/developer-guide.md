@@ -21,7 +21,7 @@ cd frontend && npm test -- goodsIssueSchema
 
 ## Business Rules
 
-**Không bỏ** check `decreaseStock` trong confirm transaction.
+**Không bỏ** check `decreaseLotFefo` (`result.ok`) trong confirm transaction.
 
 ## Technical Design
 
@@ -32,7 +32,7 @@ cd frontend && npm test -- goodsIssueSchema
 | Prefix | GR- | GI- |
 | Partner | supplier | customer |
 | Line price | unitCost | unitPrice |
-| Confirm | increaseStock | decreaseStock |
+| Confirm | increaseLot | decreaseLotFefo |
 | Fail case | — | insufficient stock 409 |
 
 ### Copy pattern checklist

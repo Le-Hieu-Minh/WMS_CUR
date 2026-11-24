@@ -35,7 +35,7 @@ sequenceDiagram
 
 ## Business Rules
 
-UI hiển thị `systemQty` read-only; chỉ gửi `countedQty` lên server. Nút Sửa/Xóa/Confirm/Cancel ẩn khi không phải DRAFT hoặc thiếu permission.
+UI hiển thị `systemQty` read-only; gửi `countedQty`, `lotCode`, `expiryDate` lên server. SP `trackExpiry` hiện field mã lô/HSD. Nút Sửa/Xóa/Confirm/Cancel ẩn khi không phải DRAFT hoặc thiếu permission.
 
 ## Technical Design
 
@@ -47,7 +47,7 @@ UI hiển thị `systemQty` read-only; chỉ gửi `countedQty` lên server. Nú
 | usePermissions | Ẩn/hiện action |
 | shadcn/ui | Dialog, Table, Select |
 
-Khi đổi kho: gọi `getWarehouseProducts` → map vào `items` với `systemQty` và default `countedQty = systemQty`.
+Khi đổi kho: gọi `getWarehouseProducts` → map từng lô vào `items` (`productId`, `lotCode`, `expiryDate`, `systemQty`, `countedQty`).
 
 ## API / Database
 

@@ -20,8 +20,8 @@ Xử lý hư hỏng, mất mát, phát hiện thừa, hoặc điều chỉnh l�
 | Trong phạm vi | Ngoài phạm vi |
 |---------------|---------------|
 | Phiếu DRAFT → CONFIRMED/CANCELLED | Reverse CONFIRMED |
-| INCREASE / DECREASE từng dòng | Điều chỉnh âm tồn (DECREASE vượt tồn) |
-| Lý do bắt buộc (reason) | Multi-step approval |
+| INCREASE / DECREASE từng dòng (+ lô/HSD khi tăng SP trackExpiry) | Điều chỉnh âm tồn (DECREASE vượt tồn) |
+| Lý do bắt buộc (reason) | Multi-step approval; chọn lô khi DECREASE (dùng FEFO) |
 
 ## Workflow
 
@@ -44,10 +44,11 @@ stateDiagram-v2
 | BR-SA-02 | `type`: INCREASE hoặc DECREASE |
 | BR-SA-03 | `quantity > 0` mọi dòng |
 | BR-SA-04 | DECREASE: tồn sau ≥ 0; không đủ → 409 Conflict |
-| BR-SA-05 | INCREASE: `increaseStock`; DECREASE: `decreaseStock` |
+| BR-SA-05 | INCREASE: `increaseLot`; DECREASE: `decreaseLotFefo` |
 | BR-SA-06 | `reason` bắt buộc, min 3 ký tự |
-| BR-SA-07 | Không trùng productId trong cùng phiếu |
+| BR-SA-07 | Không trùng `productId` + `lotCode` trong cùng phiếu |
 | BR-SA-08 | Mã: `SA-YYYYMMDD-####` |
+| BR-SA-09 | INCREASE + SP `trackExpiry`: bắt buộc `lotCode` + `expiryDate` |
 
 ## Technical Design
 

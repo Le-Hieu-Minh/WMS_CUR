@@ -15,14 +15,15 @@ Module quản lý **phiếu nhập kho** — chứng từ ghi nhận hàng vào 
 
 - Tạo và quản lý phiếu nhập hàng từ NCC (hoặc không gắn NCC).
 - Ghi nhận số lượng, đơn giá nhập theo từng dòng sản phẩm.
-- Cập nhật bảng `inventories` khi xác nhận phiếu.
+- Cập nhật bảng `inventories` / `inventory_lots` khi xác nhận phiếu (SP `trackExpiry` cần mã lô + HSD).
 
 ## Scope
 
 | Trong phạm vi | Ngoài phạm vi |
 |---------------|---------------|
 | CRUD phiếu nhập (DRAFT) | Hủy / đảo phiếu CONFIRMED |
-| Confirm → cộng tồn | Nhập kho chuyển kho (transfer) |
+| Confirm → cộng tồn theo lô | Nhập kho chuyển kho (transfer) |
+| Lot/HSD khi SP `trackExpiry` | Serial number / barcode |
 | Cancel / Delete (DRAFT) | Quản lý NCC, SP, kho (module khác) |
 | List, filter, search | Báo cáo chi tiết (module Report) |
 
@@ -73,7 +74,7 @@ stateDiagram-v2
 | FE API | `frontend/src/features/goods-receipts/api/goodsReceiptApi.js` |
 | FE Schema | `frontend/src/features/goods-receipts/schemas/goodsReceiptSchema.js` |
 
-Luồng Confirm: service mở transaction → kiểm tra DRAFT → `inventoryRepository.increaseStock` từng dòng → cập nhật status `CONFIRMED` + `confirmedBy` / `confirmedAt`.
+Luồng Confirm: service mở transaction → kiểm tra DRAFT → `inventoryRepository.increaseLot` từng dòng → sync aggregate `inventories` → cập nhật status `CONFIRMED` + `confirmedBy` / `confirmedAt`.
 
 ## API / Database (nếu có)
 

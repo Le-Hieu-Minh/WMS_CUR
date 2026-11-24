@@ -108,7 +108,7 @@ Phân quyền RBAC: `warehouse:read|create|update|delete`. Mọi request qua `au
 ## Notes
 
 - Giả định: một tenant, không phân kho theo chi nhánh công ty (chưa có field branch).
-- Kích hoạt lại kho INACTIVE: dùng `PATCH /:id/status` với `{ "status": "ACTIVE" }` (chưa có UI riêng).
+- Kích hoạt lại kho INACTIVE: UI có nút “Kích hoạt lại” → `PATCH /:id/status` với `{ "status": "ACTIVE" }`.
 
 ## Checklist
 

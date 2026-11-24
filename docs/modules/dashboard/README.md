@@ -14,6 +14,7 @@ Module **Dashboard** cung cấp tổng quan KPI và biểu đồ hoạt động 
 ## Purpose
 
 - KPI: sản phẩm, kho, tồn, giá trị tồn, phiếu nhập/xuất hôm nay.
+- KPI HSD: **Lô sắp hết hạn**, **Lô đã hết hạn** (từ `inventoryRepository.countExpiringLots`).
 - Cảnh báo hàng sắp hết (top 10).
 - Top sản phẩm nhập/xuất (top 5).
 - Biểu đồ số phiếu nhập/xuất 12 tháng.
@@ -23,7 +24,7 @@ Module **Dashboard** cung cấp tổng quan KPI và biểu đồ hoạt động 
 | Trong phạm vi | Ngoài phạm vi |
 |---------------|---------------|
 | GET overview | Drill-down chi tiết |
-| KPI + charts | Real-time websocket |
+| KPI + charts (gồm near/expired HSD lots) | Real-time websocket |
 | Permission gate | Custom dashboard per user |
 
 ## Workflow
@@ -44,6 +45,7 @@ User login → DashboardPage
 | BR-DB03 | lowStock: quantity <= minStock, sort asc qty, limit 10 |
 | BR-DB04 | topReceived/topIssued: SUM qty từ items CONFIRMED only |
 | BR-DB05 | monthlyChart: **đếm số phiếu**/tháng (không phải tổng qty) |
+| BR-DB06 | nearExpiryLots / expiredLots: đếm lô có qty > 0 theo `expiryAlertDays` trên SP |
 
 ## Technical Design
 

@@ -34,11 +34,11 @@ ProductsPage → MasterDataListPage → productApi + productSchema → CRUD dial
 | `master-data/api/masterDataApi.js` | productApi |
 | `master-data/schemas/masterDataSchema.js` | productSchema |
 
-**Fields:** code, name, category, unit, price, costPrice, minStock, description
+**Fields:** imageUrl (upload), code, name, category, unit, price, costPrice, minStock, trackExpiry, expiryAlertDays, description
 
-**Columns:** code, name, category, unit, price (formatted)
+**Columns:** ảnh (thumbnail), code, name, category, unit, price (formatted), HSD
 
-**Không có:** imageUrl field trên form (BE hỗ trợ qua API)
+**Ảnh:** `ImageUpload` → `POST /uploads?folder=products` → lưu `imageUrl`
 
 ## API / Database
 
@@ -46,7 +46,7 @@ ProductsPage → MasterDataListPage → productApi + productSchema → CRUD dial
 
 ## Validation
 
-productSchema: code/name required; price/costPrice coerce ≥0; minStock int ≥0.
+productSchema: code/name required; price/costPrice coerce ≥0; minStock int ≥0; imageUrl URL nullable optional.
 
 Number fields giữ giá trị 0; string fields empty → null khi submit.
 

@@ -93,7 +93,7 @@ JWT + authorize per route.
 
 ## Examples
 
-Confirm INCREASE tạo inventory row nếu SP chưa có tồn tại kho (via increaseStock).
+Confirm INCREASE tạo/cập nhật `inventory_lots` (via `increaseLot`); DECREASE dùng `decreaseLotFefo`.
 
 ## Design Decisions
 

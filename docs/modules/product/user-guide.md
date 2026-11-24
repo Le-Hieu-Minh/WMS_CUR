@@ -68,7 +68,7 @@ UI đồng bộ với Kho/NCC/KH.
 
 ## Notes
 
-Chưa upload ảnh trên UI. Giá hiển thị có dấu phân cách VN.
+Có thể upload ảnh sản phẩm (JPEG/PNG/WebP ≤2MB) trên form Thêm/Sửa. Giá hiển thị có dấu phân cách VN.
 
 ## Checklist
 

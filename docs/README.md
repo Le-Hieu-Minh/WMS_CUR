@@ -79,6 +79,7 @@ Phát triển theo Conventions
 | Stock Adjustment | ✅ Đã triển khai | [modules/stock-adjustment](./modules/stock-adjustment/README.md) |
 | Audit Log | ✅ Đã triển khai | [modules/audit-log](./modules/audit-log/README.md) |
 | Report | ✅ Đã triển khai | [modules/report](./modules/report/README.md) |
+| Telegram | ✅ Đã triển khai | [modules/telegram](./modules/telegram/README.md) |
 | Sprint 3 Overview | ✅ Code-ready (Deploy: [deploy.md](./sprint-3/deploy.md)) | [sprint-3](./sprint-3/README.md) |
 
 ### Cấu trúc thư mục
@@ -100,7 +101,7 @@ docs/
     └── developer-guide.md
 ```
 
-> Một số module mỏng có thể chưa đủ 8 file — xem README từng module.
+> Mỗi module đủ bộ 8 file chuẩn (README + analysis/api/database/frontend/backend/user-guide/developer-guide).
 
 ## API / Database
 

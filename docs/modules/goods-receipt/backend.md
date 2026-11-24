@@ -29,7 +29,7 @@ Cung cấp API an toàn, transaction khi confirm, và tích hợp inventory + au
 | getById | Detail + items |
 | create | Validate refs → generate code → DRAFT |
 | update | assertDraft → replace items (transaction) |
-| confirm | Transaction: increaseStock × N → CONFIRMED → audit |
+| confirm | Transaction: increaseLot × N → sync aggregate → CONFIRMED → audit |
 | cancel | assertDraft → CANCELLED |
 | remove | assertDraft → delete |
 
@@ -39,7 +39,7 @@ Cung cấp API an toàn, transaction khi confirm, và tích hợp inventory + au
 BEGIN
   findById (lock implicit via tx)
   assertDraft
-  FOR each item: increaseStock(warehouseId, productId, quantity)
+  FOR each item: increaseLot(warehouseId, productId, lotCode, expiryDate, quantity)
   updateStatus CONFIRMED + confirmedBy/At
 COMMIT
 → auditService.log(GOODS_RECEIPT_CONFIRM)
@@ -68,7 +68,7 @@ Implement trong `goodsReceipt.service.js`:
 
 | Module | Usage |
 |--------|-------|
-| inventory | `inventoryRepository.increaseStock` |
+| inventory | `inventoryRepository.increaseLot` |
 | audit-log | Log sau confirm |
 | prisma | `$transaction` |
 
@@ -106,7 +106,7 @@ router.get('/', authorize('goods-receipt:read'), ...);
 
 **generateCode:** `GR-20260807-0001` (count prefix + 1, pad 4).
 
-**increaseStock:** upsert inventory nếu chưa có row (warehouse+product).
+**increaseLot:** upsert `inventory_lots`; `syncAggregate` cập nhật `inventories` (warehouse+product).
 
 ## Design Decisions
 

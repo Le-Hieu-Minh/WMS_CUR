@@ -24,7 +24,7 @@ Không có nút tạo/sửa/xóa. Module filter dropdown cố định danh sách
 
 React Query list queryKey includes filters. Dialog view state `viewing`. Pagination component shared.
 
-MODULES constant: auth, goods-receipt, goods-issue, stock-take, stock-adjustment.
+MODULES constant: auth, user, role, goods-receipt, goods-issue, stock-take, stock-adjustment.
 
 ## API / Database
 

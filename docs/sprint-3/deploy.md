@@ -48,7 +48,7 @@ DoD Sprint 3:
 | Loại | Nội dung | Trạng thái |
 |------|----------|------------|
 | Unit | Validation + service helpers (ST/SA/report/audit/prisma/user/role master data) | ✅ |
-| Integration | Auth → User → GR → GI (`npm run test:integration`) | ✅ |
+| Integration | Auth → User → GR → GI → ST → SA → Report → Audit (`npm run test:integration`) | ✅ |
 | FE | schemas + critical forms (stockTakeSchema, stockAdjustmentSchema) | ✅ |
 | Smoke E2E | login → GR confirm → GI confirm → ST → SA → Report export → Audit list | ⬜ Manual |
 
@@ -147,7 +147,7 @@ Railway: connect Postgres plugin → set env → deploy from GitHub → run migr
 
 ### Test
 - [x] Unit validation + core service tests
-- [x] Integration P0 (Auth/User/GR/GI)
+- [x] Integration P0 (Auth/User/GR/GI/ST/SA/Report/Audit)
 - [x] FE schema tests
 - [ ] Manual smoke script (post-deploy)
 

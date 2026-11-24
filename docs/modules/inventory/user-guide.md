@@ -17,9 +17,13 @@ Mọi user có quyền `inventory:read`.
 ### Xem tồn
 
 1. Menu **Tồn kho** (`/inventories`).
-2. (Tuỳ chọn) Gõ tìm theo mã/tên SP hoặc kho.
-3. Chọn **Kho** hoặc **Tất cả kho**.
-4. Chọn **Sắp hết** để chỉ xem hàng dưới mức tối thiểu.
+2. Chọn chế độ hiển thị:
+   - **Tổng hợp** — tồn gộp theo kho × sản phẩm (bảng `inventories`).
+   - **Theo lô** — chi tiết từng lô: mã lô, HSD, số lượng, trạng thái HSD.
+3. (Tuỳ chọn) Gõ tìm theo mã/tên SP, kho hoặc mã lô.
+4. Chọn **Kho** hoặc **Tất cả kho**.
+5. **Tổng hợp:** bộ lọc **Sắp hết** (tồn ≤ minStock trên master SP).
+6. **Theo lô:** bộ lọc **HSD** — *Tất cả HSD* / *Sắp hết hạn* / *Đã hết hạn* (theo `expiryAlertDays` trên SP).
 
 ### Tồn thay đổi như thế nào?
 
@@ -40,10 +44,12 @@ flowchart TD
 
 | Hiển thị | Ý nghĩa |
 |----------|---------|
-| Số tồn | Số lượng thực tế trong kho |
-| Min | Ngưỡng cảnh báo trên master SP |
+| Số tồn (Tổng hợp) | Tổng số lượng thực tế = SUM các lô |
+| Mã lô / HSD (Theo lô) | Chi tiết lô và hạn sử dụng |
+| Min | Ngưỡng cảnh báo trên master SP (chế độ Tổng hợp) |
 | Giá trị tồn | Tồn × giá vốn (costPrice) |
-| Sắp hết | Tồn ≤ Min |
+| Sắp hết | Tồn ≤ Min (Tổng hợp) |
+| Badge HSD | OK / Sắp hết hạn / Hết hạn (Theo lô) |
 
 ## Technical Design
 

@@ -20,8 +20,8 @@ Chuẩn hóa quy trình kiểm kê định kỳ hoặc đột xuất, lưu vết
 | Trong phạm vi | Ngoài phạm vi |
 |---------------|---------------|
 | CRUD phiếu DRAFT | Hủy/sửa phiếu CONFIRMED |
-| Snapshot `system_qty` khi tạo/sửa | Batch/Lot/Serial |
-| Confirm → `setStock(counted_qty)` | Workflow phê duyệt nhiều cấp |
+| Snapshot `system_qty` theo SP/lô khi tạo/sửa | Serial number tracking |
+| Confirm → `setLotQuantity(counted_qty)` | Workflow phê duyệt nhiều cấp |
 | Cancel / Delete chỉ DRAFT | Reverse tồn sau confirm |
 
 ## Workflow
@@ -44,11 +44,12 @@ stateDiagram-v2
 | BR-ST-01 | Chỉ phiếu `DRAFT` được sửa, xóa, hủy, xác nhận |
 | BR-ST-02 | `system_qty` chụp từ `inventories` khi create/update; không gửi từ client |
 | BR-ST-03 | `variance = counted_qty - system_qty` (tính khi trả API) |
-| BR-ST-04 | Confirm gọi `inventoryRepository.setStock(warehouseId, productId, counted_qty)` cho từng dòng |
-| BR-ST-05 | Không trùng `productId` trong cùng phiếu |
+| BR-ST-04 | Confirm gọi `setLotQuantity` theo `productId` + `lotCode` |
+| BR-ST-05 | Không trùng `productId` + `lotCode` trong cùng phiếu |
 | BR-ST-06 | Kho và sản phẩm phải `ACTIVE` |
 | BR-ST-07 | `counted_qty ≥ 0` |
 | BR-ST-08 | Mã phiếu: `ST-YYYYMMDD-####` (tự sinh) |
+| BR-ST-09 | SP `trackExpiry` bắt buộc mã lô trên FE/BE |
 
 ## Technical Design
 
@@ -60,7 +61,7 @@ stateDiagram-v2
 | Validation | `backend/src/modules/stock-take/stockTake.validation.js` |
 | Frontend | `frontend/src/features/stock-takes/` |
 
-Luồng confirm chạy trong `prisma.$transaction`: kiểm tra DRAFT → setStock từng item → cập nhật status + `confirmedBy`/`confirmedAt` → ghi audit log.
+Luồng confirm chạy trong `prisma.$transaction`: kiểm tra DRAFT → `setLotQuantity` từng item → cập nhật status + `confirmedBy`/`confirmedAt` → ghi audit log.
 
 ## API / Database
 
@@ -103,7 +104,7 @@ Tất cả route yêu cầu JWT (`authenticate`).
 
 | Quyết định | Lý do |
 |------------|-------|
-| `setStock` thay vì adjust theo variance | Đơn giản, tồn sau kiểm kê = số đếm thực tế |
+| `setLotQuantity` theo số đếm | Đơn giản, tồn sau kiểm kê = số đếm thực tế (theo lô) |
 | Snapshot `system_qty` tại create/update | Lưu lịch sử chênh lệch đúng thời điểm kiểm kê |
 | Không reverse CONFIRMED | Tránh logic hoàn tác phức tạp trong MVP |
 | Endpoint `meta/warehouse-products` | Prefill danh sách SP + tồn hiện tại cho UX |

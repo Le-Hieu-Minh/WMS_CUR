@@ -43,7 +43,7 @@ sequenceDiagram
 | PR-BR-03 | Giá không âm | price, costPrice | ≥ 0 |
 | PR-BR-04 | minStock integer ≥ 0 | minStock | cảnh báo low stock |
 | PR-BR-05 | unit default pcs | unit | max 20 |
-| PR-BR-06 | imageUrl URL hợp lệ | imageUrl | nullable, BE only |
+| PR-BR-06 | imageUrl URL hợp lệ | imageUrl | nullable; FE upload R2 folder `products` |
 | PR-BR-07 | category filter | list query | equals insensitive |
 | PR-BR-08 | Soft delete only | DELETE | INACTIVE |
 
@@ -60,7 +60,7 @@ Pattern master data giống warehouse. Khác biệt: Decimal mapping, filter cat
 | Layer | File |
 |-------|------|
 | API | product.validation.js |
-| FE form | productSchema (không imageUrl) |
+| FE form | productSchema (gồm imageUrl) |
 
 ## Security
 
@@ -93,7 +93,7 @@ RBAC `product:read|create|update|delete`.
 ## Notes
 
 - Dashboard có thể query low stock JOIN products (xem dashboard module)
-- FE chưa expose imageUrl — thêm qua API trực tiếp nếu cần
+- Upload ảnh cần cấu hình R2; thiếu R2 → API upload trả lỗi cấu hình
 
 ## Checklist
 

@@ -14,7 +14,7 @@ Contract HTTP đầy đủ cho client.
 
 ## Workflow
 
-Mirror goods-receipt; confirm gọi `decreaseStock`.
+Mirror goods-receipt; confirm gọi `decreaseLotFefo` (FEFO allocation).
 
 ## Business Rules
 

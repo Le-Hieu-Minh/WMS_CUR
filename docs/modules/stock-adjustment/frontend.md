@@ -6,7 +6,7 @@ UI phiếu điều chỉnh tại `/stock-adjustments`, feature `frontend/src/fea
 
 ## Purpose
 
-Form tạo/sửa phiếu với chọn loại INCREASE/DECREASE, lý do và confirm có kiểm tra quyền.
+Form tạo/sửa phiếu với chọn loại INCREASE/DECREASE, lý do, lot/HSD (khi INCREASE SP `trackExpiry`) và confirm có kiểm tra quyền.
 
 ## Scope
 
@@ -36,7 +36,7 @@ Permissions: `stock-adjustment:create|update|delete`.
 
 ## Validation
 
-`stockAdjustmentSchema`: reason min 3; item type enum; quantity positive.
+`stockAdjustmentSchema`: reason min 3; item type enum; quantity positive; `lotCode`/`expiryDate` optional (BE bắt buộc khi INCREASE + trackExpiry).
 
 ## Security
 

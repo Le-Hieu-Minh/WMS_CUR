@@ -103,7 +103,7 @@ Giao diện thống nhất với Sản phẩm/NCC/KH để giảm thời gian đ
 
 ## Notes
 
-- Kích hoạt lại kho Ngừng: chưa có nút UI — cần IT qua API PATCH status
+- Kích hoạt lại kho Ngừng: dùng nút **Kích hoạt lại** trên danh sách (cần quyền `warehouse:update`)
 - Trước khi vô hiệu hóa, kiểm tra không còn phiếu nháp cần kho đó (nghiệp vụ tự kiểm tra khi submit)
 
 ## Checklist

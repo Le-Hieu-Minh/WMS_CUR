@@ -23,11 +23,14 @@ Backend patterns; không seed tồn ban đầu.
 
 ### Chọn method
 
-| Nghiệp vụ | Method |
-|-----------|--------|
-| Nhập / điều chỉnh tăng | increaseStock |
-| Xuất / điều chỉnh giảm | decreaseStock (check ok) |
-| Kiểm kê chốt số | setStock |
+| Nghiệp vụ | Method (primary) |
+|-----------|------------------|
+| Nhập / điều chỉnh tăng | `increaseLot(wh, prod, lotCode, expiryDate, qty, tx)` |
+| Xuất / điều chỉnh giảm | `decreaseLotFefo(wh, prod, qty, tx)` — check `result.ok` |
+| Kiểm kê chốt số | `setLotQuantity(wh, prod, lotCode, qty, expiryDate, tx)` |
+| Preview xuất FEFO | `previewFefoAllocation` (dry-run) |
+
+Wrapper `increaseStock` / `decreaseStock` / `setStock` vẫn có (default lot) — ưu tiên lot methods khi tích hợp module mới.
 
 ## Business Rules
 
@@ -39,7 +42,8 @@ Always mutate inside document confirm transaction.
 import { inventoryRepository } from '../inventory/inventory.repository.js';
 
 // In confirm:
-await inventoryRepository.decreaseStock(wh, prod, qty, tx);
+const result = await inventoryRepository.decreaseLotFefo(wh, prod, qty, tx);
+if (!result.ok) throw new ApiError(CONFLICT, `Hiện có: ${result.available}`);
 ```
 
 ### lowStock performance
@@ -66,7 +70,7 @@ Never export write endpoints without document workflow.
 
 ## Error Handling
 
-Test decreaseStock edge: no row, exact qty, insufficient.
+Test decreaseLotFefo edge: no lots, exact qty, insufficient, expired lot skipped.
 
 ## Examples
 

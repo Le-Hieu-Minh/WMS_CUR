@@ -18,7 +18,7 @@ Dev loop: sửa schema Prisma (nếu cần) → migrate → service → validati
 
 ## Business Rules
 
-Khi sửa confirm logic: **luôn** dùng transaction; không gọi setStock ngoài confirm. Giữ snapshot semantics cho system_qty.
+Khi sửa confirm logic: **luôn** dùng transaction; không gọi `setLotQuantity` ngoài confirm. Giữ snapshot semantics cho system_qty.
 
 ## Technical Design
 
@@ -30,8 +30,8 @@ Khi sửa confirm logic: **luôn** dùng transaction; không gọi setStock ngo�
 
 ### Debug confirm
 
-- Log `doc.items` trước loop setStock.
-- Kiểm tra `inventoryRepository.setStock` upsert khi SP chưa có tồn.
+- Log `doc.items` trước loop setLotQuantity.
+- Kiểm tra `inventoryRepository.setLotQuantity` upsert khi SP/lô chưa có tồn.
 
 ### Test
 

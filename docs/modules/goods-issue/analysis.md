@@ -43,7 +43,7 @@ Tạo DRAFT (chưa trừ tồn)
 ## Technical Design
 
 - Tables: `goods_issues`, `goods_issue_items`
-- Stock: `decreaseStock(warehouseId, productId, qty, tx)`
+- Stock: `decreaseLotFefo(warehouseId, productId, qty, tx)` — FEFO, chặn lô hết hạn
 
 ## API / Database (nếu có)
 

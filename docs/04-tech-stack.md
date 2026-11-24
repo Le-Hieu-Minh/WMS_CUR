@@ -67,6 +67,7 @@ Chạy dev / test theo scripts gốc repo
 | Pino | Logger |
 | Swagger/OpenAPI | API docs |
 | Zod | Validation |
+| node-cron | Digest Telegram định kỳ |
 | Jest + Supertest | Test |
 
 ### Database

@@ -1,0 +1,88 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+WMS is a warehouse management system for SMEs: an npm-workspaces monorepo with `backend` (`wms-backend`, Express + Prisma + PostgreSQL on Neon) and `frontend` (`wms-frontend`, React + Vite). JavaScript ESM only; the project conventions forbid TypeScript. UI text, API messages and docs are in Vietnamese.
+
+## Data-loss hazards (read before running anything)
+
+- **Integration tests wipe the database.** `backend/src/__tests__/helpers/integrationSetup.js` deletes every table. `backend/jest.setup.js` uses `TEST_DATABASE_URL` if set, otherwise falls back to `DATABASE_URL` from `backend/.env`, with no guard. Never run the full backend suite unless `TEST_DATABASE_URL` points at a disposable database. If seeding fails for any reason, the suite reports "Database unavailable, skipping" and looks green.
+- `npm run db:seed` resets the passwords of the three default accounts and the permissions of the system roles, and inserts sample data. Do not treat it as production-safe even though `docs/sprint-3/deploy.md` says to run it there.
+- `npm run db:migrate` is `prisma migrate dev` (may reset the DB). Use `npm run db:migrate:deploy` for shared databases.
+
+## Commands
+
+Run from the repo root (Node >= 20) unless noted.
+
+```bash
+npm install              # installs both workspaces
+npm run dev              # backend :3000 (/api/v1, Swagger at /api-docs) + frontend :5173
+npm run build            # frontend only; the backend has no build step
+npm run db:generate      # required after any schema.prisma change
+npm run test:frontend
+```
+
+There is no linter, formatter, or CI.
+
+Backend tests: `npm run test:backend`, `npm test` and `test:integration` currently fail because the scripts reference `node_modules/jest` inside `backend/`, while workspaces hoist Jest to the root. Call Jest directly from `backend/`, with an unreachable database so nothing real is touched (bash syntax):
+
+```bash
+cd backend
+export DATABASE_URL='postgresql://x:x@127.0.0.1:1/none' TEST_DATABASE_URL='postgresql://x:x@127.0.0.1:1/none'
+
+# all unit tests
+node --experimental-vm-modules ../node_modules/jest/bin/jest.js --testPathIgnorePatterns integration /node_modules/
+
+# a single file (add -t "name" for a single test)
+node --experimental-vm-modules ../node_modules/jest/bin/jest.js src/utils/__tests__/pagination.test.js
+```
+
+`report.service.test.js` › "exportReport rejects invalid format" queries the database, so it fails in this setup.
+
+Single frontend test: `cd frontend && npx vitest run src/lib/__tests__/utils.test.js`
+
+## Architecture
+
+### Backend request flow
+
+Route (`authenticate` → `authorize('module:action')` → `validate(zodSchema)`) → controller → service → repository → Prisma. Business rules belong in services; controllers only map req/res. `dashboard`, `report` and `audit-log` have no repository and query Prisma from the service.
+
+- `validate` parses `{ body, query, params }` as one object and replaces them on `req`.
+- Services throw `ApiError(status, message)`; `error.middleware` also maps known Prisma codes. Responses use `successResponse` / `paginatedResponse` (`{ success, message, data, pagination? }`).
+- New modules must be registered in `src/routes/index.js`.
+- `src/config/env.js` validates env with Zod and exits the process on failure.
+
+### Auth and permissions
+
+Permissions are embedded in the access JWT at login/refresh, so role changes apply only once the access token (15m by default) is renewed. Refresh tokens are stored hashed in the DB. `src/constants/permissions.js` is the source for permission codes and default role grants and is written to the DB by the seed. The frontend gates with `PermissionRoute` and `usePermissions`; tokens are in `localStorage`, and `lib/axios.js` refreshes on 401.
+
+Editing, confirming and cancelling a document all use the single `:update` permission; there is no `:confirm` permission.
+
+### Inventory model (the core of the system)
+
+- `inventory_lots` (warehouse + product + lotCode) is the source of truth. `inventories` is a per-warehouse/product aggregate recomputed by `syncAggregate`. Change stock only through `inventoryRepository`, inside a transaction, never by writing either table directly.
+- Products with `trackExpiry` require a lot code and expiry date on inbound lines; all others use lot `DEFAULT`. Issues and DECREASE adjustments consume lots first-expired-first-out and skip expired lots.
+- The four documents (goods-receipt GR, goods-issue GI, stock-take ST, stock-adjustment SA) share one lifecycle: DRAFT → CONFIRMED or CANCELLED. Only confirm changes stock; confirmed documents cannot be edited or reversed. Keep changes consistent across all four services and pages, which are near-duplicates.
+- The confirm pattern is: `lockDraft` (row lock; 409 if not draft) → re-read the document in the tx → `inventoryRepository.lockStock` (advisory locks in sorted product order, to avoid deadlocks) → mutate → set status. Audit logging and Telegram notifications run after commit and are best-effort.
+- Stock takes snapshot `systemQty` on save and refuse to confirm (409) if stock has changed since.
+- Document codes (`GR-YYYYMMDD-0001`) come from `nextDocumentCode` (atomic counter in `document_sequences`), not from counting rows.
+- CHECK constraints enforcing non-negative stock exist only in the SQL migration, not in `schema.prisma`.
+
+### Dates
+
+The business timezone is `APP_TIMEZONE` (default Asia/Ho_Chi_Minh); helpers live in `modules/telegram/telegram.datetime.js`, also used by dashboard and document codes. Document and expiry dates are `@db.Date` columns. `inventoryLot.utils.js#startOfDay` uses server-local time, which turns a date-only value into the previous UTC day on UTC+7 servers. Verify date changes under both `TZ=UTC` and `TZ=Asia/Bangkok`.
+
+### Optional integrations
+
+- Cloudflare R2 uploads: without `R2_*`, the upload endpoint returns 503 and everything else works. The DB stores only URLs.
+- Telegram: disabled unless both `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are set. The daily digest cron starts in `server.js`.
+
+### Frontend
+
+Feature-based (`src/features/{feature}/{pages,api,schemas,...}`, alias `@` → `src`). Server state is TanStack Query, forms are React Hook Form + Zod. Warehouse/product/supplier/customer pages are configurations of the shared `MasterDataListPage`.
+
+## Project conventions
+
+- `docs/` is maintained alongside code: each module has eight files in `docs/modules/{module}/`, and the required document structure and Definition of Done are in `docs/03-conventions.md`. Docs sometimes claim more than the code does (e.g. Swagger coverage, Staff permissions); verify against source.
+- Out of scope unless explicitly requested (`docs/00-overview.md`): approval workflow, purchase/sales orders, barcode, realtime, multi-company, accounting, and others listed there.
+- Master data is never hard-deleted; delete sets status `INACTIVE`.

@@ -21,19 +21,22 @@ Module **Tồn kho** cung cấp **chỉ đọc** (read-only) snapshot số lư�
 
 | Trong phạm vi | Ngoài phạm vi |
 |---------------|---------------|
-| GET list + filter | POST/PUT tồn thủ công |
-| Search SP/kho | Lịch sử biến động tồn |
-| lowStock filter | Batch/serial tracking |
+| GET list aggregate (kho × SP) | POST/PUT tồn thủ công |
+| GET lots + filter HSD | Serial number tracking |
+| Search SP/kho/lô, lowStock | Lịch sử biến động tồn (ledger) |
+| View “Theo lô” trên UI | |
 
 ## Workflow
 
 ```mermaid
 flowchart LR
-    GR[Goods Receipt Confirm] -->|increaseStock| INV[(inventories)]
-    GI[Goods Issue Confirm] -->|decreaseStock| INV
-    ST[Stock Take Confirm] -->|setStock| INV
-    SA[Stock Adjustment Confirm] -->|increase/decrease| INV
+    GR[Goods Receipt Confirm] -->|increaseLot| LOT[(inventory_lots)]
+    GI[Goods Issue Confirm] -->|decreaseLotFefo| LOT
+    ST[Stock Take Confirm] -->|setLotQuantity| LOT
+    SA[Stock Adjustment Confirm] -->|inc/dec lot| LOT
+    LOT -->|sync aggregate| INV[(inventories)]
     INV --> UI[Inventory Page]
+    LOT --> UI2[Inventory Theo lô]
     INV --> DB[Dashboard KPIs]
 ```
 
@@ -43,12 +46,14 @@ flowchart LR
 
 | ID | Quy tắc |
 |----|---------|
-| BR-INV01 | **Không âm kho** — `decreaseStock` reject nếu thiếu |
-| BR-INV02 | Unique `(warehouse_id, product_id)` |
-| BR-INV03 | Row tồn tạo lazy khi nhập/điều chỉnh tăng lần đầu |
+| BR-INV01 | **Không âm kho** — `decreaseLotFefo` / decrease reject nếu thiếu |
+| BR-INV02 | Unique `(warehouse_id, product_id)` trên `inventories` |
+| BR-INV02b | Unique `(warehouse_id, product_id, lot_code)` trên `inventory_lots` |
+| BR-INV03 | Row tồn/lô tạo lazy khi nhập/điều chỉnh tăng lần đầu |
 | BR-INV04 | `isLowStock` khi `quantity <= product.minStock` |
 | BR-INV05 | `stockValue = quantity × product.costPrice` (computed) |
 | BR-INV06 | Không có row = tồn 0 (xuất sẽ fail) |
+| BR-INV07 | SP `trackExpiry`: quản lý theo lô + HSD; xuất dùng FEFO |
 
 ## Technical Design
 
@@ -89,7 +94,7 @@ Sau GR confirm +100 và GI confirm -30 → tồn = 70 (nếu ban đầu 0).
 
 ## Notes
 
-Stock Take dùng `setStock`; Adjustment dùng increase/decrease.
+Stock Take dùng `setLotQuantity`; Adjustment dùng `increaseLot` / `decreaseLotFefo`.
 
 ## Checklist
 

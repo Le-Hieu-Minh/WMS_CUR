@@ -18,7 +18,7 @@ Confirm → `UPDATE inventories SET quantity = quantity - ?` (app layer via Pris
 
 ## Business Rules
 
-- Không CHECK constraint âm tồn DB — enforced trong `decreaseStock`.
+- Không CHECK constraint âm tồn DB — enforced trong `decreaseLotFefo`.
 - Không row inventory → available = 0.
 
 ## Technical Design

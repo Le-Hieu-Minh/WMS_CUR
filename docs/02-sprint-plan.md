@@ -99,9 +99,17 @@ Tổng quan: [sprint-3/README.md](./sprint-3/README.md)
 | 2 | [Stock Adjustment](./modules/stock-adjustment/README.md) | ✅ | ✅ | ✅ | ✅ |
 | 3 | [Audit Log](./modules/audit-log/README.md) | ✅ | ✅ | ✅ | ✅ |
 | 4 | [Report](./modules/report/README.md) | ✅ | ✅ | ✅ | ✅ |
-| 5 | [Docs / Test / Deploy](./sprint-3/deploy.md) | ✅ | ✅ | ✅ | ✅ |
+| 5 | [Docs / Test / Deploy](./sprint-3/deploy.md) | ✅ | ⏳ Deploy | ✅ Integration P0 | ✅ |
+
+### Mở rộng sau Sprint 3
+
+| # | Module | Phân tích | Code | Test | Docs |
+|---|--------|-----------|------|------|------|
+| 1 | [Telegram](./modules/telegram/README.md) | ✅ | ✅ | ✅ | ✅ |
 
 Thứ tự code khuyến nghị: Stock Take → Stock Adjustment → Audit Log → Report → Deploy (để sau).
+
+**Ghi chú đồng bộ (2026-09):** Lot/HSD, ảnh SP R2, restore master data UI, Integration ST/SA/Report/Audit đã có trong code — xem [00-overview.md](./00-overview.md).
 
 ## Design Decisions
 

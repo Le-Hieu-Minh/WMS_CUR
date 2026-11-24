@@ -55,7 +55,7 @@ cp backend/.env.example backend/.env
 cp frontend/.env.example frontend/.env
 ```
 
-Chỉnh sửa `backend/.env` với Neon `DATABASE_URL` (hoặc Postgres local), JWT secret (≥ 32 ký tự), và tùy chọn Cloudflare R2 (`R2_*`) cho upload file.
+Chỉnh sửa `backend/.env` với Neon `DATABASE_URL` (hoặc Postgres local), JWT secret (≥ 32 ký tự), tùy chọn Cloudflare R2 (`R2_*`) cho upload, và tùy chọn Telegram (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`).
 
 ### 3. Setup database
 
@@ -84,6 +84,7 @@ npm run dev
 | Sprint 1 | Auth, User, Role & Permission, Warehouse, Product, Supplier, Customer |
 | Sprint 2 | Goods Receipt, Goods Issue, Inventory, Dashboard |
 | Sprint 3 | Stock Take, Stock Adjustment, Report, Audit Log (Deploy để sau) |
+| Sau Sprint 3 | Telegram notifier (confirm/hủy phiếu, tồn thấp, digest sáng) |
 
 ## Scripts
 

@@ -20,7 +20,7 @@ Cung cấp báo cáo tồn kho, giá trị tồn, nhập/xuất, kiểm kê, đi
 | Trong phạm vi | Ngoài phạm vi |
 |---------------|---------------|
 | 6 loại báo cáo | BI dashboard động |
-| JSON preview + export | Scheduled email reports |
+| JSON preview + export | Scheduled email reports (digest Telegram: [telegram](../telegram/README.md)) |
 | Excel (full rows) | PDF >200 rows full detail |
 | Max 10.000 dòng/query | Unlimited export |
 

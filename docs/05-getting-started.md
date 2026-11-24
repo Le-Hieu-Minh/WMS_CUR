@@ -82,6 +82,26 @@ JWT_ACCESS_SECRET=<chuỗi >= 32 ký tự>
 JWT_REFRESH_SECRET=<chuỗi >= 32 ký tự khác>
 ```
 
+### Telegram notifier (tùy chọn)
+
+Để trống nếu không dùng. Chi tiết: [modules/telegram/user-guide.md](./modules/telegram/user-guide.md).
+
+```env
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_CHAT_ID=
+TELEGRAM_DIGEST_CRON=0 7 * * *
+TELEGRAM_TIMEZONE=Asia/Ho_Chi_Minh
+```
+
+| Biến | Ý nghĩa |
+|------|---------|
+| `TELEGRAM_BOT_TOKEN` | Token từ [@BotFather](https://t.me/BotFather) |
+| `TELEGRAM_CHAT_ID` | ID nhóm/chat (số âm nếu là nhóm) |
+| `TELEGRAM_DIGEST_CRON` | Mặc định 07:00 hàng ngày |
+| `TELEGRAM_TIMEZONE` | Mặc định `Asia/Ho_Chi_Minh` |
+
+Thiếu token hoặc chat_id → bot tắt, các module khác vẫn chạy.
+
 ### Cloudflare R2 (tùy chọn)
 
 ```env

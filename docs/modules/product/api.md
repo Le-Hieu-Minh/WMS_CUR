@@ -146,7 +146,7 @@ DELETE /api/v1/products/{uuid}
 |----------|--------|
 | coerce.number on price | Query/body string vẫn parse |
 | sortBy price | Báo cáo catalog |
-| imageUrl optional | CDN/external URL, no upload |
+| imageUrl optional | Upload R2 (`/uploads?folder=products`) hoặc URL hợp lệ |
 
 ## Notes
 

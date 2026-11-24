@@ -2,7 +2,7 @@
 
 ## Overview
 
-Phân tích module **Tồn kho** — bảng snapshot `inventories`, không phải module chứng từ.
+Phân tích module **Tồn kho** — read model từ `inventory_lots` (nguồn ghi) và `inventories` (aggregate sync), không phải module chứng từ.
 
 ## Purpose
 
@@ -16,12 +16,14 @@ Read model + internal write API qua repository.
 
 ### Ai cập nhật tồn?
 
-| Module | Hàm | Khi nào |
-|--------|-----|---------|
-| Goods Receipt | `increaseStock` | Confirm phiếu nhập |
-| Goods Issue | `decreaseStock` | Confirm phiếu xuất |
-| Stock Take | `setStock` | Confirm kiểm kê (ghi đè số đếm) |
-| Stock Adjustment | `increaseStock` / `decreaseStock` | Confirm điều chỉnh +/- |
+| Module | Hàm (primary) | Khi nào |
+|--------|---------------|---------|
+| Goods Receipt | `increaseLot` | Confirm phiếu nhập (theo lô + HSD) |
+| Goods Issue | `decreaseLotFefo` | Confirm phiếu xuất (FEFO, chặn lô hết hạn) |
+| Stock Take | `setLotQuantity` | Confirm kiểm kê (ghi đè số đếm theo lô) |
+| Stock Adjustment | `increaseLot` / `decreaseLotFefo` | Confirm điều chỉnh +/- |
+
+Mỗi mutation lô gọi `syncAggregate` → cập nhật `inventories.quantity` = SUM các lô. Wrapper `increaseStock` / `decreaseStock` / `setStock` vẫn tồn tại (default lot) nhưng module chứng từ dùng trực tiếp lot methods.
 
 ```text
 User → Không sửa inventories trực tiếp
@@ -32,18 +34,18 @@ User → Tạo/chỉnh DRAFT → Confirm document → inventory thay đổi
 
 | ID | Quy tắc |
 |----|---------|
-| BR-INV01 | quantity >= 0 (app enforced) |
-| BR-INV02 | Một row per warehouse+product |
+| BR-INV01 | quantity >= 0 (app enforced trên lô và aggregate) |
+| BR-INV02 | Aggregate: một row per warehouse+product; lô: unique warehouse+product+lotCode |
 | BR-INV03 | Giá trị tồn dùng costPrice master, không weighted avg từ GR |
 | BR-INV04 | Low stock = quantity <= minStock |
 
 ## Technical Design
 
-Bảng đơn giản 3 field nghiệp vụ: warehouse_id, product_id, quantity.
+`inventory_lots` là nguồn ghi; `inventories` là snapshot tổng hợp (warehouse × product).
 
 ## API / Database (nếu có)
 
-Public: GET `/inventories` only.
+Public: GET `/inventories` (tổng hợp), GET `/inventories/lots` (theo lô + filter HSD).
 
 ## Validation
 

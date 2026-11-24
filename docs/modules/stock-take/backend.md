@@ -18,7 +18,7 @@ Files trong `backend/src/modules/stock-take/`. Không bao gồm inventory module
 Route → Controller (asyncHandler) → stockTakeService → stockTakeRepository / inventoryRepository
 ```
 
-Confirm path: transaction → assertDraft → loop setStock → updateStatus → auditService.log (ngoài tx).
+Confirm path: transaction → assertDraft → loop setLotQuantity → sync aggregate → updateStatus → auditService.log (ngoài tx).
 
 ## Business Rules
 
@@ -59,7 +59,7 @@ Zod at route; service throws `ApiError` với message tiếng Việt.
 ```javascript
 // Confirm loop (conceptual)
 for (const item of doc.items) {
-  await inventoryRepository.setStock(doc.warehouseId, item.productId, item.countedQty, tx);
+  await inventoryRepository.setLotQuantity(doc.warehouseId, item.productId, item.lotCode, item.countedQty, item.expiryDate, tx);
 }
 ```
 

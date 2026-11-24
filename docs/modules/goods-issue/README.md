@@ -15,15 +15,16 @@ Module quản lý **phiếu xuất kho** — chứng từ ghi nhận hàng ra kh
 
 - Tạo phiếu xuất hàng cho khách hàng (hoặc không gắn KH).
 - Ghi nhận số lượng, đơn giá xuất theo dòng.
-- Trừ `inventories` khi xác nhận, đảm bảo không âm kho.
+- Trừ tồn theo **FEFO** (lô hết hạn sớm trước) khi xác nhận; không âm kho.
 
 ## Scope
 
 | Trong phạm vi | Ngoài phạm vi |
 |---------------|---------------|
 | CRUD phiếu DRAFT | Hủy phiếu CONFIRMED |
-| Confirm → trừ tồn | Xuất chuyển kho |
-| Cancel / Delete DRAFT | Pick/pack/shipment workflow |
+| Confirm → trừ tồn FEFO | Xuất chuyển kho |
+| Cancel / Delete DRAFT | Pick/pack/shipment / chọn lô thủ công |
+| | Serial number / barcode |
 
 ## Workflow
 
@@ -66,7 +67,7 @@ stateDiagram-v2
 | BE | `backend/src/modules/goods-issue/` |
 | FE | `frontend/src/features/goods-issues/` |
 
-Confirm: `inventoryRepository.decreaseStock` — trả `{ ok: false, available }` nếu thiếu.
+Confirm: `inventoryRepository.decreaseLotFefo` — trả `{ ok: false, available }` nếu thiếu; ghi allocations vào `goods_issue_item_lots`.
 
 ## API / Database (nếu có)
 

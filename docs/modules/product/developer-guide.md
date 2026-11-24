@@ -40,7 +40,7 @@ Giữ PR-BR-01, PR-BR-05. Consumers must check product.status === ACTIVE.
 
 ## Validation
 
-Sync BE max lengths with FE. imageUrl BE-only until FE field added.
+Sync BE max lengths with FE. imageUrl: FE `ImageUpload` + BE cleanup R2 khi đổi/xóa ảnh.
 
 ## Security
 

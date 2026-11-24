@@ -14,11 +14,11 @@ route, controller, service, repository, validation, tests.
 
 ## Workflow
 
-confirm → transaction → for each item: INCREASE → increaseStock; DECREASE → decreaseStock (check ok) → updateStatus → audit log.
+confirm → transaction → for each item: INCREASE → increaseLot; DECREASE → decreaseLotFefo (check ok) → sync aggregate → updateStatus → audit log.
 
 ## Business Rules
 
-`decreaseStock` returns `{ ok: false, available }` → ApiError 409. Full rollback on any failure.
+`decreaseLotFefo` returns `{ ok: false, available }` → ApiError 409. Full rollback on any failure.
 
 ## Technical Design
 
@@ -33,7 +33,7 @@ Repository `updateDraft`: deleteMany items + recreate.
 
 ## API / Database
 
-Prisma StockAdjustment, StockAdjustmentItem. Uses inventoryRepository increase/decrease.
+Prisma StockAdjustment, StockAdjustmentItem. Uses inventoryRepository increaseLot / decreaseLotFefo.
 
 ## Validation
 

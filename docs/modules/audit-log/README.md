@@ -76,7 +76,9 @@ Action `STOCK_TAKE_CONFIRM`, module `stock-take`, description tiếng Việt.
 
 ## Notes
 
-FE filter modules: auth, goods-receipt, goods-issue, stock-take, stock-adjustment.
+FE filter modules: auth, user, role, goods-receipt, goods-issue, stock-take, stock-adjustment.
+
+Ghi log hiện tại: Auth, User, Role CRUD + confirm GR/GI/ST/SA. Master data Product/Warehouse/Supplier/Customer CRUD **chưa** ghi audit (future).
 
 ## Checklist
 

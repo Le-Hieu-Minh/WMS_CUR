@@ -14,11 +14,13 @@ Sprint 3 hoàn thiện **kiểm soát tồn kho** (Stock Take, Stock Adjustment)
 |--------|------------|
 | Stock Take | ✅ Backend + FE |
 | Stock Adjustment | ✅ Backend + FE |
-| Audit Log | ✅ Read API + FE + ghi từ ST/SA/GR/GI/Auth |
+| Audit Log | ✅ Read API + FE + ghi từ ST/SA/GR/GI/Auth/User/Role |
 | Report | ✅ 6 loại + Excel/PDF |
 | Deploy docs | 📋 Hướng dẫn, chưa thực hiện |
 
-**Ngoài phạm vi Sprint 3:** Approval workflow, Batch/Lot/Serial, Barcode, Multi-company, Realtime, AI.
+**Trong phạm vi Lot/HSD (đã code):** SP `trackExpiry`, `inventory_lots`, GR nhập lô, GI FEFO, ST/SA theo lô, Inventory view lô.
+
+**Ngoài phạm vi Sprint 3:** Approval workflow, Serial number, Barcode, Multi-company, Realtime, AI, Production deploy.
 
 ## Workflow
 
@@ -30,8 +32,10 @@ flowchart TD
         AL[Audit Log]
         RP[Report]
     end
-    ST -->|confirm setStock| INV[(inventories)]
-    SA -->|confirm inc/dec| INV
+    LOT[(inventory_lots)]
+    ST -->|confirm setLotQuantity| LOT
+    SA -->|confirm increaseLot / decreaseLotFefo| LOT
+    LOT -->|syncAggregate| INV[(inventories)]
     ST --> AL
     SA --> AL
     INV --> RP
@@ -43,7 +47,7 @@ flowchart TD
 
 | # | Quy tắc chung |
 |---|---------------|
-| 1 | Tồn kho tại bảng `inventories` (warehouse + product) |
+| 1 | Tồn ghi tại `inventory_lots`; `inventories` là aggregate sync (warehouse + product) |
 | 2 | Chứng từ ST/SA: DRAFT → CONFIRMED / CANCELLED |
 | 3 | Chỉ **Confirm** thay đổi tồn (transaction) |
 | 4 | Không sửa/hủy phiếu CONFIRMED (MVP) |
@@ -126,7 +130,7 @@ Deploy: [deploy.md](./deploy.md)
 
 - [x] 4 module nghiệp vụ code
 - [x] Docs module Sprint 3
-- [ ] Integration test P0 đầy đủ
+- [x] Integration test P0 đầy đủ (Auth/User/GR/GI + ST/SA/Report/Audit)
 - [ ] Swagger đủ endpoint
 - [ ] Production deploy
 - [ ] Cập nhật docs/README.md + sprint plan

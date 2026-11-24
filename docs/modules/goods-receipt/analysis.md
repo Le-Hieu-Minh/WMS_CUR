@@ -14,7 +14,7 @@ Phân tích module **Nhập kho** — chứng từ tăng tồn kho theo kho × s
 | Bao gồm | Loại trừ |
 |---------|----------|
 | Phiếu nhập từ NCC | Nhập chuyển kho |
-| Confirm → inventory | FIFO / batch / serial |
+| Confirm → inventory theo lô | Serial number / barcode |
 | MVP lifecycle DRAFT/CONFIRMED/CANCELLED | Reverse confirm |
 
 ## Workflow
@@ -65,7 +65,7 @@ stateDiagram-v2
 |------------|-------|
 | Document header | `goods_receipts` |
 | Document lines | `goods_receipt_items` |
-| Stock mutation | `inventoryRepository.increaseStock` |
+| Stock mutation | `inventoryRepository.increaseLot` (lotCode + expiryDate từ dòng) → sync aggregate |
 | Audit | `GOODS_RECEIPT_CONFIRM` |
 
 ## API / Database (nếu có)

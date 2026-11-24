@@ -50,7 +50,7 @@ Items: replace-all on update
 Permissions: read | create | update | delete
 ```
 
-Goods Issue mirror pattern với `decreaseStock` và check đủ tồn.
+Goods Issue mirror pattern với `decreaseLotFefo` và check đủ tồn.
 
 ### File map
 

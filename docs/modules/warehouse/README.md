@@ -87,7 +87,7 @@ Tạo kho, tìm kiếm, vô hiệu hóa: [user-guide.md](./user-guide.md) · cur
 ## Notes
 
 - Xóa trên UI chỉ hiện với bản ghi `ACTIVE`
-- Chưa có API restore kho INACTIVE → ACTIVE qua PATCH status (có sẵn endpoint)
+- Kích hoạt lại kho `INACTIVE` → `ACTIVE`: nút trên `MasterDataListPage` (icon RotateCcw) gọi `PATCH /:id/status`
 
 ## Checklist
 
