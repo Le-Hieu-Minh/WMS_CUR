@@ -29,8 +29,14 @@ Backend tests (Jest is hoisted to the root, so scripts reference `../node_module
 ```bash
 npm run test:backend                                        # integration skipped unless TEST_DATABASE_URL is set
 npm run test:backend -- src/utils/__tests__/pagination.test.js   # one file; add -t "name" for one test
-npm run test:integration -w wms-backend
+
+# integration: copy backend/.env.test.example to backend/.env.test first
+npm run db:test:up && npm run db:test:migrate   # disposable Postgres in Docker (RAM, port 5433)
+npm run test:integration
+npm run db:test:down
 ```
+
+Never run the Prisma CLI directly against the test DB without overriding `DATABASE_URL`: it reads `backend/.env` (the main database). `db:test:migrate` handles this.
 
 Single frontend test: `cd frontend && npx vitest run src/lib/__tests__/utils.test.js`
 

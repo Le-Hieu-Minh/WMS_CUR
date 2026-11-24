@@ -1,0 +1,21 @@
+# PostgreSQL dùng riêng cho integration test.
+# Dữ liệu nằm trong RAM (tmpfs): tắt container là mất, không dùng cho dev/production.
+name: wms-test
+
+services:
+  postgres-test:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: wms
+      POSTGRES_PASSWORD: wms_test_only
+      POSTGRES_DB: wms_test
+    ports:
+      # Chỉ mở trên máy này; 5433 để không đụng PostgreSQL cài sẵn (5432).
+      - "127.0.0.1:5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wms -d wms_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

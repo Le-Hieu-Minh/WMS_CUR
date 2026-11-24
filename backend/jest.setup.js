@@ -30,5 +30,8 @@ for (const key of [
   process.env[key] = '';
 }
 
+// Cả bộ integration chạy từ một IP, vượt giới hạn mặc định 100 request/15 phút.
+process.env.RATE_LIMIT_MAX = '100000';
+
 process.env.JWT_ACCESS_SECRET ||= 'test-access-secret-minimum-32-characters-long';
 process.env.JWT_REFRESH_SECRET ||= 'test-refresh-secret-minimum-32-characters-long';

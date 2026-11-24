@@ -1,7 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { env } from '../src/config/env.js';
 import { inventoryRepository } from '../src/modules/inventory/inventory.repository.js';
-import { ensureUser, seedBase } from './seedBase.js';
+import { ensureUser, runSeedBase } from './seedBase.js';
 import { createIfMissing, dateFromNow, syncLegacyLots } from './seedDemoHelpers.js';
 
 // Dữ liệu mẫu cho dev/demo. Chỉ thêm bản ghi còn thiếu, không ghi đè.
@@ -174,7 +174,7 @@ async function main() {
     throw new Error('Không chạy seed-demo trên production');
   }
 
-  const { roles, admin } = await seedBase(prisma);
+  const { roles, admin } = await runSeedBase(prisma);
   const manager = await ensureUser(prisma, {
     email: 'manager@wms.com',
     fullName: 'Nguyễn Quản Lý',

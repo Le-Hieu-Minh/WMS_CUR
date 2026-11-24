@@ -27,6 +27,10 @@
     "db:studio": "npm run db:studio -w wms-backend",
     "db:seed": "npm run db:seed -w wms-backend",
     "db:seed:demo": "npm run db:seed:demo -w wms-backend",
+    "test:integration": "npm run test:integration -w wms-backend",
+    "db:test:up": "docker compose -f docker-compose.test.yml up -d --wait",
+    "db:test:migrate": "npm run db:test:migrate -w wms-backend",
+    "db:test:down": "docker compose -f docker-compose.test.yml down",
     "install:all": "npm install"
   },
   "devDependencies": {

@@ -107,9 +107,14 @@ export async function seedAdmin(prisma, adminRole, env) {
   return result;
 }
 
-export async function seedBase(prisma, env = process.env) {
-  const newCodes = await seedPermissions(prisma);
-  const roles = await seedRoles(prisma, newCodes);
-  const admin = await seedAdmin(prisma, roles.ADMIN, env);
+export async function seedBase(tx, env = process.env) {
+  const newCodes = await seedPermissions(tx);
+  const roles = await seedRoles(tx, newCodes);
+  const admin = await seedAdmin(tx, roles.ADMIN, env);
   return { newCodes, roles, admin };
+}
+
+/** Chạy trọn vẹn hoặc không gì cả: lỗi giữa chừng mà giữ lại quyền thì lần sau không còn biết quyền nào mới. */
+export function runSeedBase(prisma, env = process.env) {
+  return prisma.$transaction((tx) => seedBase(tx, env), { timeout: 120000 });
 }
