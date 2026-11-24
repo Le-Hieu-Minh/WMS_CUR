@@ -81,7 +81,8 @@ Lỗi API hiển thị qua `error.response.data.message`.
 | Permission | UI |
 |------------|-----|
 | goods-receipt:create | Nút "Tạo phiếu" |
-| goods-receipt:update | Sửa, Confirm, Cancel |
+| goods-receipt:update | Sửa (nháp của mình) |
+| goods-receipt:confirm | Confirm, Cancel, sửa mọi nháp |
 | goods-receipt:delete | Xóa DRAFT |
 | goods-receipt:read | Truy cập trang |
 

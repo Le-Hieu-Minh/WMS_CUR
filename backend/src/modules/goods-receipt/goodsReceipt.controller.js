@@ -20,7 +20,7 @@ export const goodsReceiptController = {
   }),
 
   update: asyncHandler(async (req, res) => {
-    const item = await goodsReceiptService.update(req.params.id, req.body);
+    const item = await goodsReceiptService.update(req.params.id, req.body, req.user);
     successResponse(res, item, 'Cập nhật phiếu nhập thành công');
   }),
 

@@ -3,7 +3,7 @@ import { ApiError, HttpStatus } from '../../utils/apiError.js';
 import { buildPagination, parsePagination } from '../../utils/pagination.js';
 import { toDateOnly } from '../../utils/dateOnly.js';
 import { nextDocumentCode } from '../../utils/documentCode.js';
-import { deleteDraft, lockDraft, transitionDraft } from '../../utils/draftGuard.js';
+import { assertCanEditDraft, deleteDraft, lockDraft, transitionDraft } from '../../utils/draftGuard.js';
 import { auditService } from '../audit-log/audit.service.js';
 import {
   DEFAULT_LOT_CODE,
@@ -243,9 +243,10 @@ export const stockTakeService = {
     return mapStockTake(doc);
   },
 
-  async update(id, payload) {
+  async update(id, payload, user) {
     const existing = await stockTakeRepository.findById(id);
     await assertDraft(existing);
+    assertCanEditDraft(existing, user, 'stock-take:confirm');
 
     const warehouse = await stockTakeRepository.findWarehouseById(payload.warehouseId);
     if (!warehouse || warehouse.status !== 'ACTIVE') {

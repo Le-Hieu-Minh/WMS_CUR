@@ -12,7 +12,7 @@ Giúp người dùng nghiệp vụ tạo và xác nhận nhập hàng đúng quy
 
 | Đối tượng | Nội dung |
 |-----------|----------|
-| Thủ kho, NV kho | Tạo và confirm phiếu |
+| NV kho (Staff) | Tạo và sửa phiếu nháp của mình |
 | Quản lý | Xem, duyệt qua confirm |
 | Admin | Full quyền |
 
@@ -81,7 +81,8 @@ Cần quyền tương ứng. Không thấy nút Tạo/Xác nhận → liên hệ
 |----------|------------|
 | Xem | goods-receipt:read |
 | Tạo | goods-receipt:create |
-| Sửa / Xác nhận / Hủy | goods-receipt:update |
+| Sửa nháp | goods-receipt:update (nháp của mình) |
+| Xác nhận / Hủy, sửa mọi nháp | goods-receipt:confirm |
 | Xóa | goods-receipt:delete |
 
 ## Error Handling

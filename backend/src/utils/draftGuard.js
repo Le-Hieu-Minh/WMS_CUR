@@ -2,6 +2,15 @@ import { ApiError, HttpStatus } from './apiError.js';
 
 export const DRAFT_ONLY_MESSAGE = 'Chỉ thao tác được trên phiếu ở trạng thái Nháp';
 
+export const DRAFT_OWNER_MESSAGE = 'Bạn chỉ được sửa phiếu nháp do mình tạo';
+
+/** Người có quyền xác nhận sửa được mọi nháp, người khác chỉ sửa nháp của mình. */
+export function assertCanEditDraft(doc, user, confirmPermission) {
+  if (user?.permissions?.includes(confirmPermission)) return;
+  if (doc.createdById === user?.sub) return;
+  throw new ApiError(HttpStatus.FORBIDDEN, DRAFT_OWNER_MESSAGE);
+}
+
 async function throwNotDraft(delegate, id, notFoundMessage) {
   const exists = await delegate.findUnique({ where: { id }, select: { id: true } });
   if (!exists) {

@@ -3,7 +3,7 @@ import { ApiError, HttpStatus } from '../../utils/apiError.js';
 import { buildPagination, parsePagination } from '../../utils/pagination.js';
 import { toDateOnly } from '../../utils/dateOnly.js';
 import { nextDocumentCode } from '../../utils/documentCode.js';
-import { deleteDraft, lockDraft, transitionDraft } from '../../utils/draftGuard.js';
+import { assertCanEditDraft, deleteDraft, lockDraft, transitionDraft } from '../../utils/draftGuard.js';
 import { auditService } from '../audit-log/audit.service.js';
 import { inventoryRepository } from '../inventory/inventory.repository.js';
 import { telegramService } from '../telegram/telegram.service.js';
@@ -241,9 +241,10 @@ export const goodsIssueService = {
     return mapIssue(issue);
   },
 
-  async update(id, payload) {
+  async update(id, payload, user) {
     const existing = await goodsIssueRepository.findById(id);
     await assertDraft(existing);
+    assertCanEditDraft(existing, user, 'goods-issue:confirm');
 
     const items = await validateReferences(payload);
 

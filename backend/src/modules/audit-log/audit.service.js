@@ -1,6 +1,7 @@
 import { logger } from '../../config/logger.js';
 import { prisma } from '../../config/database.js';
 import { ApiError, HttpStatus } from '../../utils/apiError.js';
+import { addDays, startOfBusinessDay, toDateOnly } from '../../utils/dateOnly.js';
 import { buildPagination, parsePagination } from '../../utils/pagination.js';
 
 const SENSITIVE_KEYS = ['password', 'passwordHash', 'accessToken', 'refreshToken', 'token'];
@@ -69,12 +70,8 @@ export const auditService = {
     }
     if (query.dateFrom || query.dateTo) {
       where.createdAt = {};
-      if (query.dateFrom) where.createdAt.gte = new Date(query.dateFrom);
-      if (query.dateTo) {
-        const end = new Date(query.dateTo);
-        end.setHours(23, 59, 59, 999);
-        where.createdAt.lte = end;
-      }
+      if (query.dateFrom) where.createdAt.gte = startOfBusinessDay(toDateOnly(query.dateFrom));
+      if (query.dateTo) where.createdAt.lt = startOfBusinessDay(addDays(toDateOnly(query.dateTo), 1));
     }
 
     const orderField = ['createdAt', 'action', 'module'].includes(sortBy) ? sortBy : 'createdAt';

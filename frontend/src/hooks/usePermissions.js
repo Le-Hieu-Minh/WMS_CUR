@@ -1,4 +1,5 @@
 import { useAuth } from '@/features/auth/hooks/useAuth';
+import { getDraftActions } from '@/lib/documentPermissions';
 
 export function usePermissions() {
   const { user } = useAuth();
@@ -7,5 +8,7 @@ export function usePermissions() {
   const hasPermission = (permission) => permissions.includes(permission);
   const hasAnyPermission = (required) => required.some((p) => permissions.includes(p));
 
-  return { permissions, hasPermission, hasAnyPermission };
+  const draftActions = (module, row) => getDraftActions(user, module, row);
+
+  return { permissions, hasPermission, hasAnyPermission, draftActions };
 }

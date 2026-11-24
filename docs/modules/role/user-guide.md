@@ -52,7 +52,7 @@ Không thể xóa vai trò **Hệ thống**.
 |---------|-------------------|---------|
 | Admin | Toàn quyền | Không xóa/đổi tên |
 | Manager | Vận hành kho (không user/role/audit-log) | Không xóa/đổi tên |
-| Staff | Chủ yếu `:read` | Không xóa/đổi tên |
+| Staff | `:read` + lập nháp phiếu nhập/xuất/kiểm kê | Không xóa/đổi tên |
 
 Thay đổi quyền role có hiệu lực với user sau khi họ **đăng nhập lại** hoặc token được refresh.
 

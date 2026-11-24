@@ -12,7 +12,7 @@ Xác định actor, luồng nghiệp vụ, quy tắc chênh lệch và điểm t
 
 | Actor | Hành động |
 |-------|-----------|
-| Staff | Xem danh sách, chi tiết (nếu có quyền read) |
+| Staff | Xem, tạo và sửa nháp của mình |
 | Manager/Admin | Tạo, sửa, xác nhận, hủy, xóa phiếu nháp |
 | Hệ thống | Sinh mã, snapshot tồn, cập nhật inventory khi confirm |
 
@@ -65,7 +65,7 @@ Bảng `stock_takes`, `stock_take_items`. Enum `DocumentStatus`: DRAFT, CONFIRME
 
 ## Security
 
-Phân quyền theo CRUD + confirm thuộc `update`. Không expose endpoint ghi trực tiếp inventory.
+Phân quyền theo CRUD + `confirm` riêng. Không expose endpoint ghi trực tiếp inventory.
 
 ## Error Handling
 

@@ -83,7 +83,8 @@ Zod BE/FE; service kiểm tra tồn khi confirm (không chỉ lúc tạo DRAFT).
 |------------|-------|
 | goods-issue:read | GET |
 | goods-issue:create | POST |
-| goods-issue:update | PUT, confirm, cancel |
+| goods-issue:update | PUT: Sửa DRAFT (chỉ nháp của mình nếu không có `:confirm`) |
+| goods-issue:confirm | confirm, cancel, sửa mọi nháp |
 | goods-issue:delete | DELETE |
 
 ## Error Handling

@@ -95,7 +95,8 @@ Luồng Confirm: service mở transaction → kiểm tra DRAFT → `inventoryRep
 |------------|----------|
 | `goods-receipt:read` | GET list, GET by id |
 | `goods-receipt:create` | POST create |
-| `goods-receipt:update` | PUT, POST confirm, POST cancel |
+| `goods-receipt:update` | PUT: Sửa DRAFT (chỉ nháp của mình nếu không có `:confirm`) |
+| `goods-receipt:confirm` | POST confirm, POST cancel, sửa mọi nháp |
 | `goods-receipt:delete` | DELETE |
 
 Tất cả route yêu cầu JWT (`authenticate` middleware).

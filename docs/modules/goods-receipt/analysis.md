@@ -41,7 +41,8 @@ stateDiagram-v2
 
 | Actor | Quyền |
 |-------|-------|
-| Thủ kho / Nhân viên kho | create, update (confirm/cancel) |
+| Nhân viên kho (Staff) | create, update nháp của mình |
+| Quản lý (Manager) | confirm/cancel, sửa mọi nháp |
 | Quản lý | read + toàn bộ thao tác |
 | Admin | Full permissions |
 
@@ -93,7 +94,8 @@ stateDiagram-v2
 |------------|----------|
 | goods-receipt:read | Xem danh sách, chi tiết |
 | goods-receipt:create | Tạo phiếu |
-| goods-receipt:update | Sửa, confirm, cancel |
+| goods-receipt:update | Sửa DRAFT (chỉ nháp của mình nếu không có `:confirm`) |
+| goods-receipt:confirm | Confirm, cancel, sửa mọi nháp |
 | goods-receipt:delete | Xóa DRAFT |
 
 ## Error Handling

@@ -34,9 +34,9 @@ Middleware: `authenticate` → `authorize(permission)` → `validate(zod)` → c
 | GET | `/meta/warehouse-products?warehouseId=` | stock-take:create hoặc update | SP + system_qty tại kho |
 | GET | `/:id` | stock-take:read | Chi tiết |
 | POST | `/` | stock-take:create | Tạo DRAFT |
-| PUT | `/:id` | stock-take:update | Sửa DRAFT |
-| POST | `/:id/confirm` | stock-take:update | Xác nhận → cập nhật tồn |
-| POST | `/:id/cancel` | stock-take:update | Hủy DRAFT |
+| PUT | `/:id` | stock-take:update | Sửa DRAFT (chỉ nháp của mình nếu không có `:confirm`) |
+| POST | `/:id/confirm` | stock-take:confirm | Xác nhận → cập nhật tồn |
+| POST | `/:id/cancel` | stock-take:confirm | Hủy DRAFT |
 | DELETE | `/:id` | stock-take:delete | Xóa DRAFT |
 
 ### Query list
@@ -86,7 +86,7 @@ Zod schema `takeBodySchema`: items min 1; `countedQty` coerce number ≥ 0.
 
 ## Security
 
-JWT bắt buộc. Permission granular theo hành động (confirm dùng `update`, không tách `confirm` riêng).
+JWT bắt buộc. Permission granular theo hành động (confirm/cancel dùng `stock-take:confirm`).
 
 ## Error Handling
 

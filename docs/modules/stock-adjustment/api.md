@@ -34,8 +34,8 @@ Pattern giống stock-take module; permission prefix `stock-adjustment:`.
 | GET | `/:id` | stock-adjustment:read |
 | POST | `/` | stock-adjustment:create |
 | PUT | `/:id` | stock-adjustment:update |
-| POST | `/:id/confirm` | stock-adjustment:update |
-| POST | `/:id/cancel` | stock-adjustment:update |
+| POST | `/:id/confirm` | stock-adjustment:confirm |
+| POST | `/:id/cancel` | stock-adjustment:confirm |
 | DELETE | `/:id` | stock-adjustment:delete |
 
 ### Query list

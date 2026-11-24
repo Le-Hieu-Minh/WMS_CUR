@@ -1,4 +1,10 @@
 import { z } from 'zod';
+import { toDateOnly } from '../../utils/dateOnly.js';
+
+const dateFilter = z
+  .string()
+  .refine((value) => value === '' || toDateOnly(value) !== null, 'Ngày không hợp lệ')
+  .optional();
 
 export const listAuditLogsSchema = z.object({
   query: z.object({
@@ -8,8 +14,8 @@ export const listAuditLogsSchema = z.object({
     module: z.string().optional(),
     action: z.string().optional(),
     userId: z.string().uuid().optional(),
-    dateFrom: z.string().optional(),
-    dateTo: z.string().optional(),
+    dateFrom: dateFilter,
+    dateTo: dateFilter,
     sortBy: z.enum(['createdAt', 'action', 'module']).optional(),
     sortOrder: z.enum(['asc', 'desc']).optional(),
   }),

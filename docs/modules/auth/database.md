@@ -142,7 +142,7 @@ Vi phạm UNIQUE → Prisma P2002 → API 409 (ở module User/Role). Auth login
 cd backend && npm run db:push && npm run db:seed
 ```
 
-Seed roles: Admin (full), Manager (no user/role/audit-log), Staff (`:read` only). Admin user: `admin@wms.com`.
+Seed roles: Admin (full), Manager (no user/role/audit-log), Staff (`:read` + draft goods receipt/issue and stock take). Admin user: `admin@wms.com`.
 
 ## Design Decisions
 

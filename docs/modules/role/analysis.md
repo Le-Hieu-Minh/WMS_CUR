@@ -105,7 +105,7 @@ Permission catalog chỉ thay đổi qua seed + deploy — không API public edi
 |------|-------------|
 | Admin | Tất cả (`PERMISSIONS`) |
 | Manager | Tất cả trừ `user:*`, `role:*`, `audit-log:*` |
-| Staff | Chỉ `*:read` (trừ audit-log) |
+| Staff | `*:read` (trừ audit-log) + tạo/sửa nháp phiếu nhập, xuất, kiểm kê |
 
 ## Design Decisions
 

@@ -3,7 +3,7 @@ import { ApiError, HttpStatus } from '../../utils/apiError.js';
 import { buildPagination, parsePagination } from '../../utils/pagination.js';
 import { toDateOnly } from '../../utils/dateOnly.js';
 import { nextDocumentCode } from '../../utils/documentCode.js';
-import { deleteDraft, lockDraft, transitionDraft } from '../../utils/draftGuard.js';
+import { assertCanEditDraft, deleteDraft, lockDraft, transitionDraft } from '../../utils/draftGuard.js';
 import {
   inventoryRepository,
   normalizeLotCode,
@@ -168,9 +168,10 @@ export const stockAdjustmentService = {
     return mapDoc(doc);
   },
 
-  async update(id, payload) {
+  async update(id, payload, user) {
     const existing = await stockAdjustmentRepository.findById(id);
     await assertDraft(existing);
+    assertCanEditDraft(existing, user, 'stock-adjustment:confirm');
     const items = await validateItems(payload.warehouseId, payload.items);
     const doc = await prisma.$transaction(async (tx) => {
       await lockDraft(tx.stockAdjustment, id, 'Không tìm thấy phiếu điều chỉnh');

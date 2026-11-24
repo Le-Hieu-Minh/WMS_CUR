@@ -42,7 +42,7 @@ cd frontend && npm test -- stockTakeSchema
 
 ## API / Database
 
-Register route trong app router (thường `/api/v1/stock-takes`). Seed permissions: `stock-take:read|create|update|delete`.
+Register route trong app router (thường `/api/v1/stock-takes`). Seed permissions: `stock-take:read|create|update|delete|confirm`.
 
 ## Validation
 

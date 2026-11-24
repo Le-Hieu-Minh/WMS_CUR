@@ -239,9 +239,10 @@ describeIntegration('P0 API (integration)', () => {
     });
 
     describe('POST /goods-receipts', () => {
-      it('returns 403 for staff without create permission', async () => {
+      it('returns 201 when staff creates a draft', async () => {
         const res = await authPost(staffToken, '/goods-receipts', receiptPayload());
-        expect(res.status).toBe(403);
+        expect(res.status).toBe(201);
+        expect(res.body.data.status).toBe('DRAFT');
       });
 
       it('returns 400 for invalid payload', async () => {
@@ -313,9 +314,10 @@ describeIntegration('P0 API (integration)', () => {
     });
 
     describe('POST /goods-issues', () => {
-      it('returns 403 for staff without create permission', async () => {
+      it('returns 201 when staff creates a draft', async () => {
         const res = await authPost(staffToken, '/goods-issues', issuePayload());
-        expect(res.status).toBe(403);
+        expect(res.status).toBe(201);
+        expect(res.body.data.status).toBe('DRAFT');
       });
 
       it('returns 400 for invalid payload', async () => {
@@ -416,9 +418,10 @@ describeIntegration('P0 API (integration)', () => {
     });
 
     describe('POST /stock-takes', () => {
-      it('returns 403 for staff without create permission', async () => {
+      it('returns 201 when staff creates a draft', async () => {
         const res = await authPost(staffToken, '/stock-takes', stockTakePayload());
-        expect(res.status).toBe(403);
+        expect(res.status).toBe(201);
+        expect(res.body.data.status).toBe('DRAFT');
       });
 
       it('returns 400 for empty items', async () => {
@@ -919,6 +922,105 @@ describeIntegration('P0 API (integration)', () => {
 
       await confirmReceipt({ receiptDate: first });
       expect((await currentMonth()).receipts).toBe(before.receipts + 1);
+    });
+  });
+
+  describe('Draft ownership and confirm permission', () => {
+    const payloads = {
+      '/goods-receipts': () => receiptPayload(),
+      '/goods-issues': () => issuePayload({
+        items: [{ productId: integrationEnv.fixtures.product.id, quantity: 1, unitPrice: 1 }],
+      }),
+      '/stock-takes': () => ({
+        warehouseId: integrationEnv.fixtures.warehouse.id,
+        takeDate: '2026-01-20',
+        items: [{ productId: integrationEnv.fixtures.product.id, countedQty: 50 }],
+      }),
+    };
+
+    async function createDraft(token, path) {
+      const res = await authPost(token, path, payloads[path]());
+      expect(res.status).toBe(201);
+      return res.body.data.id;
+    }
+
+    describe.each(Object.keys(payloads))('%s', (path) => {
+      it('lets staff edit their own draft only', async () => {
+        const own = await createDraft(staffToken, path);
+        expect((await authPut(staffToken, `${path}/${own}`, payloads[path]())).status).toBe(200);
+
+        const others = await createDraft(managerToken, path);
+        const res = await authPut(staffToken, `${path}/${others}`, payloads[path]());
+        expect(res.status).toBe(403);
+      });
+
+      it('does not let staff confirm, cancel or delete, even their own draft', async () => {
+        const id = await createDraft(staffToken, path);
+        expect((await authPost(staffToken, `${path}/${id}/confirm`)).status).toBe(403);
+        expect((await authPost(staffToken, `${path}/${id}/cancel`)).status).toBe(403);
+        expect((await authDelete(staffToken, `${path}/${id}`)).status).toBe(403);
+        expect((await authGet(staffToken, `${path}/${id}`)).body.data.status).toBe('DRAFT');
+      });
+
+      it('lets a manager edit, confirm and cancel drafts created by staff', async () => {
+        await confirmStock();
+        const id = await createDraft(staffToken, path);
+        expect((await authPut(managerToken, `${path}/${id}`, payloads[path]())).status).toBe(200);
+        expect((await authPost(managerToken, `${path}/${id}/confirm`)).status).toBe(200);
+
+        const other = await createDraft(staffToken, path);
+        expect((await authPost(managerToken, `${path}/${other}/cancel`)).status).toBe(200);
+      });
+    });
+
+    async function confirmStock() {
+      const id = await createDraft(managerToken, '/goods-receipts');
+      await authPost(managerToken, `/goods-receipts/${id}/confirm`);
+    }
+
+    it('applies the same rules to a custom role on stock adjustments', async () => {
+      const path = '/stock-adjustments';
+      const payload = {
+        warehouseId: integrationEnv.fixtures.warehouse.id,
+        adjustDate: '2026-01-21',
+        reason: 'Vai trò tùy chỉnh',
+        items: [{ productId: integrationEnv.fixtures.product.id, type: 'INCREASE', quantity: 1 }],
+      };
+      const groups = (await authGet(adminToken, '/roles/meta/permissions')).body.data;
+      const permissionIds = groups['stock-adjustment']
+        .filter((p) => /:(read|create|update)$/.test(p.code))
+        .map((p) => p.id);
+      const role = await authPost(adminToken, '/roles', { name: 'Adjuster', permissionIds });
+      await authPost(adminToken, '/users', {
+        email: 'adjuster@wms.com',
+        fullName: 'Adjuster',
+        password: 'Adjuster@123',
+        roleId: role.body.data.id,
+      });
+      const { accessToken } = await loginAs('adjuster@wms.com', 'Adjuster@123');
+
+      const own = (await authPost(accessToken, path, payload)).body.data.id;
+      const others = (await authPost(managerToken, path, payload)).body.data.id;
+      expect((await authPut(accessToken, `${path}/${own}`, payload)).status).toBe(200);
+      expect((await authPut(accessToken, `${path}/${others}`, payload)).status).toBe(403);
+      expect((await authPost(accessToken, `${path}/${own}/confirm`)).status).toBe(403);
+      expect((await authPost(managerToken, `${path}/${own}/confirm`)).status).toBe(200);
+    });
+  });
+
+  describe('Audit log date filter', () => {
+    it('covers the whole business day in Vietnam time', async () => {
+      const times = ['2031-05-09T23:59:59.999', '2031-05-10T00:30:00', '2031-05-10T23:59:59.500', '2031-05-11T00:00:00'];
+      await integrationEnv.prisma.auditLog.createMany({
+        data: times.map((time) => ({ action: 'TEST', module: 'date-filter', description: time, createdAt: new Date(`${time}+07:00`) })),
+      });
+
+      const res = await authGet(adminToken, '/audit-logs?module=date-filter&dateFrom=2031-05-10&dateTo=2031-05-10');
+      expect(res.body.data.map((row) => row.description).sort()).toEqual([times[1], times[2]]);
+    });
+
+    it('rejects an invalid date', async () => {
+      expect((await authGet(adminToken, '/audit-logs?dateFrom=abc')).status).toBe(400);
     });
   });
 });

@@ -62,7 +62,7 @@ function mapItemForForm(item) {
 
 export default function StockTakesPage() {
   const queryClient = useQueryClient();
-  const { hasPermission } = usePermissions();
+  const { hasPermission, draftActions } = usePermissions();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -348,11 +348,13 @@ export default function StockTakesPage() {
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-1">
-                    {row.status === 'DRAFT' && hasPermission('stock-take:update') && (
+                    {draftActions('stock-take', row).canEdit && (
+                      <Button variant="ghost" size="icon" onClick={() => openEdit(row)}>
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                    )}
+                    {draftActions('stock-take', row).canConfirm && (
                       <>
-                        <Button variant="ghost" size="icon" onClick={() => openEdit(row)}>
-                          <Pencil className="h-4 w-4" />
-                        </Button>
                         <Button variant="ghost" size="icon" onClick={() => setConfirmTarget(row)}>
                           <CheckCircle2 className="h-4 w-4 text-green-600" />
                         </Button>
@@ -361,7 +363,7 @@ export default function StockTakesPage() {
                         </Button>
                       </>
                     )}
-                    {row.status === 'DRAFT' && hasPermission('stock-take:delete') && (
+                    {draftActions('stock-take', row).canDelete && (
                       <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(row)}>
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>

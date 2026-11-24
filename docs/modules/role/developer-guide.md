@@ -53,7 +53,7 @@ When extending: keep `SYSTEM_ROLE_NAMES` synced with seed; permissionIds update 
 
 1. Append entries to `PERMISSIONS` in `constants/permissions.js`
 2. Update `ROLE_DEFINITIONS` (Manager/Staff filters if needed)
-3. Run `npm run db:seed` — Admin gets all new codes automatically
+3. Run `npm run db:seed` — Admin gets all codes; other existing roles only receive newly introduced codes (never revoked)
 4. Add `authorize('new-module:action')` on new routes
 5. FE: permissions appear in `/roles/meta/permissions` grouped by module
 

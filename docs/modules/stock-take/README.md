@@ -81,7 +81,8 @@ Xem chi tiết: [api.md](./api.md) · [database.md](./database.md)
 |------------|-------|
 | `stock-take:read` | Danh sách, chi tiết, meta warehouse-products |
 | `stock-take:create` | Tạo phiếu |
-| `stock-take:update` | Sửa, confirm, cancel |
+| `stock-take:update` | Sửa DRAFT (chỉ nháp của mình nếu không có `:confirm`) |
+| `stock-take:confirm` | Confirm, cancel, sửa mọi nháp |
 | `stock-take:delete` | Xóa DRAFT |
 
 Tất cả route yêu cầu JWT (`authenticate`).

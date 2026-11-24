@@ -16,7 +16,7 @@ export const stockAdjustmentController = {
     successResponse(res, item, 'Tạo phiếu điều chỉnh thành công', HttpStatus.CREATED);
   }),
   update: asyncHandler(async (req, res) => {
-    successResponse(res, await stockAdjustmentService.update(req.params.id, req.body), 'Cập nhật thành công');
+    successResponse(res, await stockAdjustmentService.update(req.params.id, req.body, req.user), 'Cập nhật thành công');
   }),
   confirm: asyncHandler(async (req, res) => {
     const item = await stockAdjustmentService.confirm(req.params.id, req.user.sub, {

@@ -41,7 +41,7 @@ function emptyForm() {
 
 export default function GoodsReceiptsPage() {
   const queryClient = useQueryClient();
-  const { hasPermission } = usePermissions();
+  const { hasPermission, draftActions } = usePermissions();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -310,11 +310,13 @@ export default function GoodsReceiptsPage() {
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-1">
-                    {row.status === 'DRAFT' && hasPermission('goods-receipt:update') && (
+                    {draftActions('goods-receipt', row).canEdit && (
+                      <Button variant="ghost" size="icon" onClick={() => openEdit(row)}>
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                    )}
+                    {draftActions('goods-receipt', row).canConfirm && (
                       <>
-                        <Button variant="ghost" size="icon" onClick={() => openEdit(row)}>
-                          <Pencil className="h-4 w-4" />
-                        </Button>
                         <Button variant="ghost" size="icon" onClick={() => setConfirmTarget(row)}>
                           <CheckCircle2 className="h-4 w-4 text-green-600" />
                         </Button>
@@ -323,7 +325,7 @@ export default function GoodsReceiptsPage() {
                         </Button>
                       </>
                     )}
-                    {row.status === 'DRAFT' && hasPermission('goods-receipt:delete') && (
+                    {draftActions('goods-receipt', row).canDelete && (
                       <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(row)}>
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>

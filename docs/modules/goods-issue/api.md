@@ -34,8 +34,8 @@ Envelope `{ success, data, pagination? }`.
 | GET | `/:id` | goods-issue:read |
 | POST | `/` | goods-issue:create |
 | PUT | `/:id` | goods-issue:update |
-| POST | `/:id/confirm` | goods-issue:update |
-| POST | `/:id/cancel` | goods-issue:update |
+| POST | `/:id/confirm` | goods-issue:confirm |
+| POST | `/:id/cancel` | goods-issue:confirm |
 | DELETE | `/:id` | goods-issue:delete |
 
 ### GET `/` — Query
@@ -117,7 +117,7 @@ POST /api/v1/goods-issues
 
 ## Design Decisions
 
-Confirm dùng permission `update` (không tách `confirm` permission).
+Confirm và cancel dùng permission `goods-issue:confirm`. Người chỉ có `update` chỉ sửa được nháp do mình tạo (403 nếu khác).
 
 ## Notes
 

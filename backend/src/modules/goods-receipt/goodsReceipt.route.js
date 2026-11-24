@@ -50,14 +50,14 @@ router.put(
 
 router.post(
   '/:id/confirm',
-  authorize('goods-receipt:update'),
+  authorize('goods-receipt:confirm'),
   validate(goodsReceiptIdSchema),
   goodsReceiptController.confirm
 );
 
 router.post(
   '/:id/cancel',
-  authorize('goods-receipt:update'),
+  authorize('goods-receipt:confirm'),
   validate(goodsReceiptIdSchema),
   goodsReceiptController.cancel
 );

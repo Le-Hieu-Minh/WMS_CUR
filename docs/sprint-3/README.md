@@ -71,13 +71,13 @@ flowchart TD
 ### Permissions
 
 ```
-stock-take:read|create|update|delete
-stock-adjustment:read|create|update|delete
+stock-take:read|create|update|delete|confirm
+stock-adjustment:read|create|update|delete|confirm
 report:read|export
 audit-log:read
 ```
 
-Staff: chủ yếu `:read`; Manager/Admin: đủ quyền nghiệp vụ.
+Staff: `:read` và lập nháp phiếu nhập/xuất/kiểm kê; Manager/Admin: đủ quyền nghiệp vụ, gồm `:confirm`.
 
 ## API / Database
 

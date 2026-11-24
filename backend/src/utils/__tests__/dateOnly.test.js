@@ -1,4 +1,4 @@
-import { addDays, monthStart, toDateOnly, todayDateOnly } from '../dateOnly.js';
+import { addDays, monthStart, startOfBusinessDay, toDateOnly, todayDateOnly } from '../dateOnly.js';
 
 const VN = 'Asia/Ho_Chi_Minh';
 const iso = (date) => date.toISOString();
@@ -37,6 +37,10 @@ describe('business day helpers', () => {
 
   it('adds days across month and year ends', () => {
     expect(iso(addDays(new Date('2026-12-31T00:00:00Z'), 1))).toBe('2027-01-01T00:00:00.000Z');
+  });
+
+  it('finds the instant a business day starts', () => {
+    expect(iso(startOfBusinessDay(new Date('2026-11-24T00:00:00Z'), VN))).toBe('2026-11-23T17:00:00.000Z');
   });
 
   it('computes month starts across years', () => {

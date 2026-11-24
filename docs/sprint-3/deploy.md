@@ -90,7 +90,7 @@ npm run test:integration
 ### Bước deploy tối thiểu
 
 1. `npm run db:migrate:deploy` (baseline: `20260808000000_init`)
-2. `npm run db:seed` — roles, permissions, Admin đầu tiên. Bắt buộc đặt `SEED_ADMIN_EMAIL` và `SEED_ADMIN_PASSWORD`; chạy lại không ghi đè. Không chạy `db:seed:demo` trên production
+2. `npm run db:seed` — roles, permissions, Admin đầu tiên. Bắt buộc đặt `SEED_ADMIN_EMAIL` và `SEED_ADMIN_PASSWORD`; chạy lại không ghi đè. Phải chạy lại khi phiên bản mới thêm quyền (ví dụ `:confirm`), nếu không sẽ không ai xác nhận được phiếu. Không chạy `db:seed:demo` trên production
 3. Start backend: `npm run start` (hoặc PM2/systemd)
 4. Build frontend: `npm run build` → deploy `frontend/dist/`
 5. Trỏ `VITE_API_BASE_URL` tới API production

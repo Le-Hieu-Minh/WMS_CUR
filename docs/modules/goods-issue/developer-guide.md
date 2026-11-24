@@ -41,7 +41,7 @@ Khi thêm module chứng từ mới: route, validation, service (assertDraft, ge
 
 ## API / Database (nếu có)
 
-Seed permissions `goods-issue:read|create|update|delete`.
+Seed permissions `goods-issue:read|create|update|delete|confirm`.
 
 ## Validation
 

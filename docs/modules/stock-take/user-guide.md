@@ -54,7 +54,7 @@ Người dùng không tương tác DB trực tiếp. Mọi thay đổi qua nút 
 
 ## Security
 
-Chỉ tài khoản có quyền mới thấy nút Tạo / Sửa / Xác nhận. Staff thường chỉ xem danh sách.
+Chỉ tài khoản có quyền mới thấy nút Tạo / Sửa / Xác nhận. Staff tạo và sửa phiếu nháp của mình; Manager/Admin xác nhận hoặc hủy.
 
 ## Error Handling
 

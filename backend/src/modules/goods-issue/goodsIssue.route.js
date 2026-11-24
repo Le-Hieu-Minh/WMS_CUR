@@ -32,13 +32,13 @@ router.post('/', authorize('goods-issue:create'), validate(createGoodsIssueSchem
 router.put('/:id', authorize('goods-issue:update'), validate(updateGoodsIssueSchema), goodsIssueController.update);
 router.post(
   '/:id/confirm',
-  authorize('goods-issue:update'),
+  authorize('goods-issue:confirm'),
   validate(goodsIssueIdSchema),
   goodsIssueController.confirm
 );
 router.post(
   '/:id/cancel',
-  authorize('goods-issue:update'),
+  authorize('goods-issue:confirm'),
   validate(goodsIssueIdSchema),
   goodsIssueController.cancel
 );

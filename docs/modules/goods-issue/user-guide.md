@@ -63,7 +63,8 @@ Thiếu tồn → thông báo kèm số lượng hiện có.
 |----------|------------|
 | Xem | goods-issue:read |
 | Tạo | goods-issue:create |
-| Sửa/Xác nhận/Hủy | goods-issue:update |
+| Sửa nháp | goods-issue:update (nháp của mình) |
+| Xác nhận/Hủy, sửa mọi nháp | goods-issue:confirm |
 | Xóa | goods-issue:delete |
 
 ## Error Handling

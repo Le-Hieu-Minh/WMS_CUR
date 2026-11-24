@@ -33,13 +33,13 @@ router.post('/', authorize('stock-take:create'), validate(createStockTakeSchema)
 router.put('/:id', authorize('stock-take:update'), validate(updateStockTakeSchema), stockTakeController.update);
 router.post(
   '/:id/confirm',
-  authorize('stock-take:update'),
+  authorize('stock-take:confirm'),
   validate(stockTakeIdSchema),
   stockTakeController.confirm
 );
 router.post(
   '/:id/cancel',
-  authorize('stock-take:update'),
+  authorize('stock-take:confirm'),
   validate(stockTakeIdSchema),
   stockTakeController.cancel
 );

@@ -41,7 +41,7 @@ function emptyForm() {
 
 export default function GoodsIssuesPage() {
   const queryClient = useQueryClient();
-  const { hasPermission } = usePermissions();
+  const { hasPermission, draftActions } = usePermissions();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -325,11 +325,13 @@ export default function GoodsIssuesPage() {
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-1">
-                    {row.status === 'DRAFT' && hasPermission('goods-issue:update') && (
+                    {draftActions('goods-issue', row).canEdit && (
+                      <Button variant="ghost" size="icon" onClick={() => openEdit(row)}>
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                    )}
+                    {draftActions('goods-issue', row).canConfirm && (
                       <>
-                        <Button variant="ghost" size="icon" onClick={() => openEdit(row)}>
-                          <Pencil className="h-4 w-4" />
-                        </Button>
                         <Button variant="ghost" size="icon" onClick={() => openConfirmDialog(row)}>
                           <CheckCircle2 className="h-4 w-4 text-green-600" />
                         </Button>
@@ -338,7 +340,7 @@ export default function GoodsIssuesPage() {
                         </Button>
                       </>
                     )}
-                    {row.status === 'DRAFT' && hasPermission('goods-issue:delete') && (
+                    {draftActions('goods-issue', row).canDelete && (
                       <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(row)}>
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>

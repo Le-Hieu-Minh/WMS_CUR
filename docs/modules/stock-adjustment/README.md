@@ -64,7 +64,7 @@ Zod: warehouseId, adjustDate, reason, items (type enum, quantity positive). Serv
 
 ## Security
 
-Permissions: `stock-adjustment:read|create|update|delete`. JWT required.
+Permissions: `stock-adjustment:read|create|update|delete|confirm`. Staff chỉ xem. Người có `update` mà không có `confirm` chỉ sửa được nháp của mình. JWT required.
 
 ## Error Handling
 

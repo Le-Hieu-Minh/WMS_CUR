@@ -93,7 +93,7 @@ BE và FE schema nên đồng bộ. BE là source of truth (UUID format, max len
 
 ## Security
 
-Seed permissions: `goods-receipt:read`, `create`, `update`, `delete`. Gán vào role Warehouse Staff / Manager.
+Seed permissions: `goods-receipt:read`, `create`, `update`, `delete`, `confirm`. Staff có `read/create/update`; Manager có đủ.
 
 ## Error Handling
 

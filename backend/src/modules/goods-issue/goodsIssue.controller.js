@@ -25,7 +25,7 @@ export const goodsIssueController = {
   }),
 
   update: asyncHandler(async (req, res) => {
-    const item = await goodsIssueService.update(req.params.id, req.body);
+    const item = await goodsIssueService.update(req.params.id, req.body, req.user);
     successResponse(res, item, 'Cập nhật phiếu xuất thành công');
   }),
 

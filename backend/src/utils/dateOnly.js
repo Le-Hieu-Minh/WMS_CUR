@@ -1,5 +1,5 @@
 import { env } from '../config/env.js';
-import { zonedYmd } from '../modules/telegram/telegram.datetime.js';
+import { zonedLocalToUtc, zonedYmd } from '../modules/telegram/telegram.datetime.js';
 
 /*
  * Cột DATE (HSD, ngày chứng từ) là ngày lịch, không phải thời điểm.
@@ -43,6 +43,20 @@ export function todayDateOnly(now = new Date(), timeZone = env.APP_TIMEZONE) {
 
 export function addDays(date, days) {
   return new Date(date.getTime() + days * DAY_MS);
+}
+
+/** Thời điểm bắt đầu (00:00 giờ nghiệp vụ) của một ngày lịch, để lọc các cột thời điểm như createdAt. */
+export function startOfBusinessDay(dateOnly, timeZone = env.APP_TIMEZONE) {
+  return zonedLocalToUtc(
+    dateOnly.getUTCFullYear(),
+    dateOnly.getUTCMonth() + 1,
+    dateOnly.getUTCDate(),
+    0,
+    0,
+    0,
+    0,
+    timeZone
+  );
 }
 
 /** Ngày đầu tháng, lệch `offset` tháng so với tháng của `date`. */

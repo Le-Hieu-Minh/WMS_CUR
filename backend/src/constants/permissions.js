@@ -27,24 +27,34 @@ export const PERMISSIONS = [
   { code: 'goods-receipt:create', name: 'Tạo phiếu nhập', module: 'goods-receipt' },
   { code: 'goods-receipt:update', name: 'Cập nhật phiếu nhập', module: 'goods-receipt' },
   { code: 'goods-receipt:delete', name: 'Xóa phiếu nhập', module: 'goods-receipt' },
+  { code: 'goods-receipt:confirm', name: 'Xác nhận/hủy phiếu nhập', module: 'goods-receipt' },
   { code: 'goods-issue:read', name: 'Xem phiếu xuất', module: 'goods-issue' },
   { code: 'goods-issue:create', name: 'Tạo phiếu xuất', module: 'goods-issue' },
   { code: 'goods-issue:update', name: 'Cập nhật phiếu xuất', module: 'goods-issue' },
   { code: 'goods-issue:delete', name: 'Xóa phiếu xuất', module: 'goods-issue' },
+  { code: 'goods-issue:confirm', name: 'Xác nhận/hủy phiếu xuất', module: 'goods-issue' },
   { code: 'inventory:read', name: 'Xem tồn kho', module: 'inventory' },
   { code: 'dashboard:read', name: 'Xem dashboard', module: 'dashboard' },
   { code: 'stock-take:read', name: 'Xem phiếu kiểm kê', module: 'stock-take' },
   { code: 'stock-take:create', name: 'Tạo phiếu kiểm kê', module: 'stock-take' },
   { code: 'stock-take:update', name: 'Cập nhật phiếu kiểm kê', module: 'stock-take' },
   { code: 'stock-take:delete', name: 'Xóa phiếu kiểm kê', module: 'stock-take' },
+  { code: 'stock-take:confirm', name: 'Xác nhận/hủy phiếu kiểm kê', module: 'stock-take' },
   { code: 'stock-adjustment:read', name: 'Xem phiếu điều chỉnh', module: 'stock-adjustment' },
   { code: 'stock-adjustment:create', name: 'Tạo phiếu điều chỉnh', module: 'stock-adjustment' },
   { code: 'stock-adjustment:update', name: 'Cập nhật phiếu điều chỉnh', module: 'stock-adjustment' },
   { code: 'stock-adjustment:delete', name: 'Xóa phiếu điều chỉnh', module: 'stock-adjustment' },
+  { code: 'stock-adjustment:confirm', name: 'Xác nhận/hủy phiếu điều chỉnh', module: 'stock-adjustment' },
   { code: 'report:read', name: 'Xem báo cáo', module: 'report' },
   { code: 'report:export', name: 'Xuất báo cáo', module: 'report' },
   { code: 'audit-log:read', name: 'Xem nhật ký', module: 'audit-log' },
 ];
+
+// Staff lập và sửa nháp các phiếu này; xác nhận/hủy cần quyền :confirm của Manager/Admin.
+const STAFF_DRAFT_PERMISSIONS = ['goods-receipt', 'goods-issue', 'stock-take'].flatMap((module) => [
+  `${module}:create`,
+  `${module}:update`,
+]);
 
 export const ROLE_DEFINITIONS = {
   ADMIN: {
@@ -66,7 +76,9 @@ export const ROLE_DEFINITIONS = {
     name: 'Staff',
     description: 'Nhân viên kho',
     permissions: PERMISSIONS.filter(
-      (p) => p.code.endsWith(':read') && !p.code.startsWith('audit-log:')
+      (p) =>
+        (p.code.endsWith(':read') && !p.code.startsWith('audit-log:')) ||
+        STAFF_DRAFT_PERMISSIONS.includes(p.code)
     ).map((p) => p.code),
   },
 };

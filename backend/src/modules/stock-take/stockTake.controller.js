@@ -25,7 +25,7 @@ export const stockTakeController = {
   }),
 
   update: asyncHandler(async (req, res) => {
-    const item = await stockTakeService.update(req.params.id, req.body);
+    const item = await stockTakeService.update(req.params.id, req.body, req.user);
     successResponse(res, item, 'Cập nhật phiếu kiểm kê thành công');
   }),
 

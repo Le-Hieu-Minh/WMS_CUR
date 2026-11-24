@@ -43,9 +43,9 @@ Response envelope chuẩn WMS: `{ success, data, pagination?, message? }`.
 | GET | `/` | `goods-receipt:read` | Danh sách phân trang |
 | GET | `/:id` | `goods-receipt:read` | Chi tiết + items |
 | POST | `/` | `goods-receipt:create` | Tạo DRAFT |
-| PUT | `/:id` | `goods-receipt:update` | Sửa DRAFT |
-| POST | `/:id/confirm` | `goods-receipt:update` | Confirm |
-| POST | `/:id/cancel` | `goods-receipt:update` | Cancel DRAFT |
+| PUT | `/:id` | `goods-receipt:update` | Sửa DRAFT (chỉ nháp của mình nếu không có `:confirm`) |
+| POST | `/:id/confirm` | `goods-receipt:confirm` | Confirm |
+| POST | `/:id/cancel` | `goods-receipt:confirm` | Cancel DRAFT |
 | DELETE | `/:id` | `goods-receipt:delete` | Xóa DRAFT |
 
 ### GET `/` — Query params
@@ -130,7 +130,7 @@ Service validation bổ sung: kho/NCC/SP tồn tại và ACTIVE, không trùng p
 ## Security
 
 - Middleware: `authenticate`, `authorize(permission)`.
-- Confirm dùng permission `update`, không tách permission riêng.
+- Confirm và cancel dùng permission `goods-receipt:confirm`. Người chỉ có `update` chỉ sửa được nháp do mình tạo (403 nếu khác).
 
 ## Error Handling
 
