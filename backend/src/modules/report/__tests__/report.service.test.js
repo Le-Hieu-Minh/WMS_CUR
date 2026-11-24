@@ -1,4 +1,9 @@
+import { afterEach, jest } from '@jest/globals';
 import { reportService } from '../report.service.js';
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
 
 describe('reportService', () => {
   it('exposes getReport and exportReport methods', () => {
@@ -14,6 +19,8 @@ describe('reportService', () => {
   });
 
   it('exportReport rejects invalid format', async () => {
+    jest.spyOn(reportService, 'getReport').mockResolvedValue({ title: 'Báo cáo', rows: [] });
+
     await expect(reportService.exportReport('inventory', {}, 'csv')).rejects.toMatchObject({
       statusCode: 400,
       message: 'Định dạng export không hợp lệ',

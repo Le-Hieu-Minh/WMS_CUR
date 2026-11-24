@@ -62,10 +62,11 @@ Chỉnh sửa `backend/.env` với Neon `DATABASE_URL` (hoặc Postgres local), 
 ```bash
 npm run db:generate
 npm run db:migrate
-npm run db:seed
+npm run db:seed        # quyền, vai trò, Admin đầu tiên
+npm run db:seed:demo   # tùy chọn: dữ liệu mẫu cho dev
 ```
 
-Seed admin: `admin@wms.com` / `Admin@123`
+Admin mặc định khi dev: `admin@wms.com` / `Admin@123`. Production bắt buộc đặt `SEED_ADMIN_EMAIL` và `SEED_ADMIN_PASSWORD`.
 
 ### 4. Run development
 
@@ -103,5 +104,6 @@ npm run dev
 | `npm run db:migrate` | Prisma migrate (dev) |
 | `npm run db:migrate:deploy` | Prisma migrate deploy (prod/CI) |
 | `npm run db:push` | Prisma db push (prototype only) |
-| `npm run db:seed` | Seed dữ liệu |
+| `npm run db:seed` | Seed nền (quyền, vai trò, Admin); chạy lại không ghi đè |
+| `npm run db:seed:demo` | Seed dữ liệu mẫu (bị chặn khi `NODE_ENV=production`) |
 | `npm run db:studio` | Prisma Studio |

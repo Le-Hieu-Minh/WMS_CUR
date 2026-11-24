@@ -59,7 +59,7 @@ cd backend
 npm test
 ```
 
-Integration (nếu có `.env.test`):
+Integration cần `backend/.env.test` với `TEST_DATABASE_URL` trỏ tới DB riêng, tên chứa từ `test` và khác `DATABASE_URL`. Test xóa toàn bộ bảng nên sẽ từ chối chạy nếu thiếu điều kiện này:
 
 ```bash
 npm run test:integration
@@ -80,6 +80,7 @@ npm run test:integration
 |------|-------|
 | DATABASE_URL | PostgreSQL connection string |
 | JWT_ACCESS_SECRET, JWT_REFRESH_SECRET | Auth tokens |
+| SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD | Chỉ cần khi seed Admin đầu tiên |
 | CORS_ORIGIN | URL frontend production |
 | VITE_API_BASE_URL | FE → API (build time) |
 | R2_* | Nếu bật upload file |
@@ -89,7 +90,7 @@ npm run test:integration
 ### Bước deploy tối thiểu
 
 1. `npm run db:migrate:deploy` (baseline: `20260808000000_init`)
-2. `npm run db:seed` — roles, permissions, admin user (chỉ lần đầu)
+2. `npm run db:seed` — roles, permissions, Admin đầu tiên. Bắt buộc đặt `SEED_ADMIN_EMAIL` và `SEED_ADMIN_PASSWORD`; chạy lại không ghi đè. Không chạy `db:seed:demo` trên production
 3. Start backend: `npm run start` (hoặc PM2/systemd)
 4. Build frontend: `npm run build` → deploy `frontend/dist/`
 5. Trỏ `VITE_API_BASE_URL` tới API production

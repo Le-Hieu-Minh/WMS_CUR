@@ -26,6 +26,7 @@
     "db:push": "npm run db:push -w wms-backend",
     "db:studio": "npm run db:studio -w wms-backend",
     "db:seed": "npm run db:seed -w wms-backend",
+    "db:seed:demo": "npm run db:seed:demo -w wms-backend",
     "install:all": "npm install"
   },
   "devDependencies": {

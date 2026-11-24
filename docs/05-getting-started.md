@@ -125,6 +125,7 @@ R2_PUBLIC_URL=https://pub-xxxx.r2.dev
 npm run db:generate
 npm run db:migrate
 npm run db:seed
+npm run db:seed:demo   # tùy chọn: dữ liệu mẫu
 ```
 
 DB đã tạo bằng `db:push` trước đó: đánh dấu migration baseline đã áp dụng (không chạy lại SQL):
@@ -136,11 +137,13 @@ npx prisma migrate resolve --applied 20260808000000_init
 
 Production / CI: `npm run db:migrate:deploy` (không dùng `db:push`).
 
-Seed tạo:
+`db:seed` chỉ thêm phần còn thiếu, không ghi đè mật khẩu hay quyền đã tùy chỉnh. `db:seed:demo` thêm user Manager/Staff và dữ liệu mẫu, bị chặn khi `NODE_ENV=production`.
+
+Seed nền tạo:
 
 - Roles: Admin, Manager, Staff
 - Permissions (Sprint 1–3)
-- User: `admin@wms.com` / `Admin@123`
+- User Admin nếu chưa có Admin nào: mặc định `admin@wms.com` / `Admin@123` (dev), hoặc theo `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`
 
 ## Validation
 
@@ -192,7 +195,8 @@ npm run dev
 | `npm run test:backend` | Test backend |
 | `npm run test:frontend` | Test frontend |
 | `npm run db:studio` | Prisma Studio |
-| `npm run db:seed` | Seed dữ liệu |
+| `npm run db:seed` | Seed nền |
+| `npm run db:seed:demo` | Seed dữ liệu mẫu |
 
 ## Design Decisions
 

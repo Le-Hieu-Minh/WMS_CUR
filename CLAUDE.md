@@ -6,8 +6,8 @@ WMS is a warehouse management system for SMEs: an npm-workspaces monorepo with `
 
 ## Data-loss hazards (read before running anything)
 
-- **Integration tests wipe the database.** `backend/src/__tests__/helpers/integrationSetup.js` deletes every table. `backend/jest.setup.js` uses `TEST_DATABASE_URL` if set, otherwise falls back to `DATABASE_URL` from `backend/.env`, with no guard. Never run the full backend suite unless `TEST_DATABASE_URL` points at a disposable database. If seeding fails for any reason, the suite reports "Database unavailable, skipping" and looks green.
-- `npm run db:seed` resets the passwords of the three default accounts and the permissions of the system roles, and inserts sample data. Do not treat it as production-safe even though `docs/sprint-3/deploy.md` says to run it there.
+- **Integration tests wipe the database** given by `TEST_DATABASE_URL` (`backend/.env.test`). `src/__tests__/helpers/testDatabase.js` refuses a database whose name lacks the word "test" or that matches `DATABASE_URL` in `.env`. Do not weaken this guard. Without `TEST_DATABASE_URL`, unit tests run against an unreachable URL and integration tests are skipped (`test:integration` fails instead).
+- `npm run db:seed` (permissions, system roles, first Admin) only adds what is missing. `npm run db:seed:demo` adds sample data and refuses to run with `NODE_ENV=production`. With `NODE_ENV=production`, creating the first Admin needs `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`.
 - `npm run db:migrate` is `prisma migrate dev` (may reset the DB). Use `npm run db:migrate:deploy` for shared databases.
 
 ## Commands
@@ -24,20 +24,13 @@ npm run test:frontend
 
 There is no linter, formatter, or CI.
 
-Backend tests: `npm run test:backend`, `npm test` and `test:integration` currently fail because the scripts reference `node_modules/jest` inside `backend/`, while workspaces hoist Jest to the root. Call Jest directly from `backend/`, with an unreachable database so nothing real is touched (bash syntax):
+Backend tests (Jest is hoisted to the root, so scripts reference `../node_modules/jest`):
 
 ```bash
-cd backend
-export DATABASE_URL='postgresql://x:x@127.0.0.1:1/none' TEST_DATABASE_URL='postgresql://x:x@127.0.0.1:1/none'
-
-# all unit tests
-node --experimental-vm-modules ../node_modules/jest/bin/jest.js --testPathIgnorePatterns integration /node_modules/
-
-# a single file (add -t "name" for a single test)
-node --experimental-vm-modules ../node_modules/jest/bin/jest.js src/utils/__tests__/pagination.test.js
+npm run test:backend                                        # integration skipped unless TEST_DATABASE_URL is set
+npm run test:backend -- src/utils/__tests__/pagination.test.js   # one file; add -t "name" for one test
+npm run test:integration -w wms-backend
 ```
-
-`report.service.test.js` › "exportReport rejects invalid format" queries the database, so it fails in this setup.
 
 Single frontend test: `cd frontend && npx vitest run src/lib/__tests__/utils.test.js`
 
@@ -54,7 +47,7 @@ Route (`authenticate` → `authorize('module:action')` → `validate(zodSchema)`
 
 ### Auth and permissions
 
-Permissions are embedded in the access JWT at login/refresh, so role changes apply only once the access token (15m by default) is renewed. Refresh tokens are stored hashed in the DB. `src/constants/permissions.js` is the source for permission codes and default role grants and is written to the DB by the seed. The frontend gates with `PermissionRoute` and `usePermissions`; tokens are in `localStorage`, and `lib/axios.js` refreshes on 401.
+Permissions are embedded in the access JWT at login/refresh, so role changes apply only once the access token (15m by default) is renewed. Refresh tokens are stored hashed in the DB. `src/constants/permissions.js` is the source for permission codes and default role grants. The seed never revokes: existing roles only receive newly introduced codes (Admin receives all), so changing a default grant for an existing code does not reach existing databases. The frontend gates with `PermissionRoute` and `usePermissions`; tokens are in `localStorage`, and `lib/axios.js` refreshes on 401.
 
 Editing, confirming and cancelling a document all use the single `:update` permission; there is no `:confirm` permission.
 

@@ -1,8 +1,11 @@
 import bcrypt from 'bcryptjs';
 import { prisma } from '../../config/database.js';
 import { PERMISSIONS, ROLE_DEFINITIONS } from '../../constants/permissions.js';
+import { assertConnectedToTestDatabase } from './testDatabase.js';
 
 export async function resetDatabase() {
+  assertConnectedToTestDatabase();
+
   await prisma.auditLog.deleteMany();
   await prisma.documentSequence.deleteMany();
   await prisma.goodsIssueItemLot.deleteMany();
@@ -140,14 +143,20 @@ export async function seedIntegrationFixtures() {
 }
 
 export async function prepareIntegrationEnvironment() {
-  try {
-    await prisma.$connect();
-    const fixtures = await seedIntegrationFixtures();
-    return { ready: true, fixtures, prisma };
-  } catch (error) {
-    console.warn('[integration] Database unavailable, skipping integration tests:', error.message);
+  if (!process.env.TEST_DATABASE_URL) {
+    const message = '[integration] Chưa cấu hình TEST_DATABASE_URL (xem .env.test.example)';
+    // Gọi đích danh test:integration thì phải lỗi, không được "xanh" vì bỏ qua hết.
+    if (process.env.npm_lifecycle_event === 'test:integration') {
+      throw new Error(message);
+    }
+    console.warn(`${message}, bỏ qua integration test`);
     return { ready: false, fixtures: null, prisma };
   }
+
+  // Đã cấu hình DB test thì mọi lỗi kết nối/seed đều phải làm test thất bại.
+  await prisma.$connect();
+  const fixtures = await seedIntegrationFixtures();
+  return { ready: true, fixtures, prisma };
 }
 
 let sharedContext = null;
