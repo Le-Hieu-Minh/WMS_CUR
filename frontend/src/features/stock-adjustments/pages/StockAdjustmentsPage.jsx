@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -24,6 +24,8 @@ import { productApi, warehouseApi } from '@/features/master-data/api/masterDataA
 import { stockAdjustmentApi } from '@/features/stock-adjustments/api/stockAdjustmentApi';
 import { stockAdjustmentSchema } from '@/features/stock-adjustments/schemas/stockAdjustmentSchema';
 
+const DEFAULT_LOT_CODE = 'DEFAULT';
+
 function getErrorMessage(error) {
   return error?.response?.data?.message || 'Có lỗi xảy ra';
 }
@@ -32,13 +34,33 @@ function todayISO() {
   return new Date().toISOString().slice(0, 10);
 }
 
+function formatExpiry(value) {
+  if (!value) return '';
+  return String(value).slice(0, 10);
+}
+
+function emptyItem() {
+  return { productId: '', lotCode: '', expiryDate: '', type: 'DECREASE', quantity: 1, note: '' };
+}
+
 const emptyForm = {
   warehouseId: '',
   adjustDate: todayISO(),
   reason: '',
   note: '',
-  items: [{ productId: '', type: 'DECREASE', quantity: 1, note: '' }],
+  items: [emptyItem()],
 };
+
+function mapItemForForm(item) {
+  return {
+    productId: item.productId,
+    lotCode: item.lotCode && item.lotCode !== DEFAULT_LOT_CODE ? item.lotCode : item.lotCode || '',
+    expiryDate: formatExpiry(item.expiryDate),
+    type: item.type,
+    quantity: item.quantity,
+    note: item.note || '',
+  };
+}
 
 export default function StockAdjustmentsPage() {
   const queryClient = useQueryClient();
@@ -97,6 +119,13 @@ export default function StockAdjustmentsPage() {
 
   const { fields, append, remove } = useFieldArray({ control, name: 'items' });
   const warehouseId = watch('warehouseId');
+  const watchedItems = watch('items');
+
+  const productMap = useMemo(() => {
+    const map = new Map();
+    (optionsQuery.data?.products || []).forEach((product) => map.set(product.id, product));
+    return map;
+  }, [optionsQuery.data?.products]);
 
   useEffect(() => {
     if (!dialogOpen) return;
@@ -106,13 +135,7 @@ export default function StockAdjustmentsPage() {
         adjustDate: editing.adjustDate?.slice?.(0, 10) || todayISO(),
         reason: editing.reason || '',
         note: editing.note || '',
-        items:
-          editing.items?.map((item) => ({
-            productId: item.productId,
-            type: item.type,
-            quantity: item.quantity,
-            note: item.note || '',
-          })) || emptyForm.items,
+        items: editing.items?.map(mapItemForForm) || [emptyItem()],
       });
     } else {
       reset(emptyForm);
@@ -191,10 +214,16 @@ export default function StockAdjustmentsPage() {
   const onSubmit = async (values) => {
     setFormError('');
     const payload = {
-      ...values,
+      warehouseId: values.warehouseId,
+      adjustDate: values.adjustDate,
+      reason: values.reason,
       note: values.note || null,
       items: values.items.map((item) => ({
-        ...item,
+        productId: item.productId,
+        type: item.type,
+        quantity: item.quantity,
+        lotCode: item.lotCode || null,
+        expiryDate: item.expiryDate || null,
         note: item.note || null,
       })),
     };
@@ -219,7 +248,9 @@ export default function StockAdjustmentsPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-2xl font-bold tracking-tight">Điều chỉnh tồn kho</h2>
-          <p className="text-muted-foreground">Tăng/giảm tồn do hư hỏng, mất mát hoặc điều chỉnh lệch</p>
+          <p className="text-muted-foreground">
+            Tăng/giảm tồn do hư hỏng, mất mát hoặc điều chỉnh lệch. Tăng SP có HSD cần mã lô + ngày hết hạn.
+          </p>
         </div>
         {hasPermission('stock-adjustment:create') && (
           <Button onClick={openCreate}>
@@ -335,7 +366,7 @@ export default function StockAdjustmentsPage() {
       )}
 
       <Dialog open={dialogOpen} onOpenChange={(open) => (!open ? closeDialog() : setDialogOpen(open))}>
-        <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+        <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editing ? 'Sửa phiếu điều chỉnh' : 'Tạo phiếu điều chỉnh'}</DialogTitle>
           </DialogHeader>
@@ -377,74 +408,111 @@ export default function StockAdjustmentsPage() {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label>Dòng hàng *</Label>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => append({ productId: '', type: 'DECREASE', quantity: 1, note: '' })}
-                >
+                <Button type="button" variant="outline" size="sm" onClick={() => append(emptyItem())}>
                   <Plus className="h-4 w-4" />
                   Thêm dòng
                 </Button>
               </div>
               {errors.items?.message && <p className="text-sm text-destructive">{errors.items.message}</p>}
               <div className="space-y-3">
-                {fields.map((field, index) => (
-                  <div key={field.id} className="grid gap-2 rounded-md border p-3 sm:grid-cols-12">
-                    <div className="sm:col-span-5">
-                      <Select
-                        value={watch(`items.${index}.productId`) || undefined}
-                        onValueChange={(v) => setValue(`items.${index}.productId`, v, { shouldValidate: true })}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Sản phẩm" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {options.products.map((p) => (
-                            <SelectItem key={p.id} value={p.id}>
-                              {p.code} – {p.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      {errors.items?.[index]?.productId && (
-                        <p className="text-sm text-destructive">{errors.items[index].productId.message}</p>
+                {fields.map((field, index) => {
+                  const selectedProductId = watchedItems?.[index]?.productId;
+                  const itemType = watchedItems?.[index]?.type;
+                  const selectedProduct = productMap.get(selectedProductId);
+                  const needLot = Boolean(selectedProduct?.trackExpiry && itemType === 'INCREASE');
+
+                  return (
+                    <div key={field.id} className="grid gap-2 rounded-md border p-3 sm:grid-cols-12">
+                      <div className={needLot ? 'sm:col-span-3' : 'sm:col-span-5'}>
+                        <Select
+                          value={selectedProductId || undefined}
+                          onValueChange={(v) => {
+                            setValue(`items.${index}.productId`, v, { shouldValidate: true });
+                            const product = productMap.get(v);
+                            const type = watch(`items.${index}.type`);
+                            if (!product?.trackExpiry || type !== 'INCREASE') {
+                              setValue(`items.${index}.lotCode`, '');
+                              setValue(`items.${index}.expiryDate`, '');
+                            }
+                          }}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Sản phẩm" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {options.products.map((p) => (
+                              <SelectItem key={p.id} value={p.id}>
+                                {p.code} – {p.name}
+                                {p.trackExpiry ? ' (HSD)' : ''}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        {errors.items?.[index]?.productId && (
+                          <p className="text-sm text-destructive">{errors.items[index].productId.message}</p>
+                        )}
+                      </div>
+                      <div className="sm:col-span-2">
+                        <Select
+                          value={itemType || undefined}
+                          onValueChange={(v) => {
+                            setValue(`items.${index}.type`, v, { shouldValidate: true });
+                            if (v !== 'INCREASE') {
+                              setValue(`items.${index}.lotCode`, '');
+                              setValue(`items.${index}.expiryDate`, '');
+                            }
+                          }}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Loại" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="INCREASE">Tăng</SelectItem>
+                            <SelectItem value="DECREASE">Giảm</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      {needLot && (
+                        <>
+                          <div className="sm:col-span-2">
+                            <Input placeholder="Mã lô *" {...register(`items.${index}.lotCode`)} />
+                          </div>
+                          <div className="sm:col-span-2">
+                            <Input type="date" title="HSD *" {...register(`items.${index}.expiryDate`)} />
+                          </div>
+                        </>
+                      )}
+                      <div className="sm:col-span-2">
+                        <Input type="number" step="0.001" placeholder="SL" {...register(`items.${index}.quantity`)} />
+                      </div>
+                      {!needLot && (
+                        <div className="sm:col-span-2">
+                          <Input placeholder="Ghi chú" {...register(`items.${index}.note`)} />
+                        </div>
+                      )}
+                      <div className="sm:col-span-1">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          disabled={fields.length === 1}
+                          onClick={() => remove(index)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                      {needLot && (
+                        <div className="sm:col-span-12">
+                          <Input placeholder="Ghi chú dòng" {...register(`items.${index}.note`)} />
+                        </div>
                       )}
                     </div>
-                    <div className="sm:col-span-2">
-                      <Select
-                        value={watch(`items.${index}.type`) || undefined}
-                        onValueChange={(v) => setValue(`items.${index}.type`, v, { shouldValidate: true })}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Loại" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="INCREASE">Tăng</SelectItem>
-                          <SelectItem value="DECREASE">Giảm</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="sm:col-span-2">
-                      <Input type="number" step="0.001" placeholder="SL" {...register(`items.${index}.quantity`)} />
-                    </div>
-                    <div className="sm:col-span-2">
-                      <Input placeholder="Ghi chú" {...register(`items.${index}.note`)} />
-                    </div>
-                    <div className="sm:col-span-1">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        disabled={fields.length === 1}
-                        onClick={() => remove(index)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
+              <p className="text-xs text-muted-foreground">
+                Giảm tồn SP có HSD dùng FEFO (không chọn lô). Tăng tồn SP có HSD bắt buộc mã lô + HSD.
+              </p>
             </div>
 
             <div className="space-y-2">
@@ -498,6 +566,8 @@ export default function StockAdjustmentsPage() {
                   <TableRow>
                     <TableHead>SP</TableHead>
                     <TableHead>Loại</TableHead>
+                    <TableHead>Lô</TableHead>
+                    <TableHead>HSD</TableHead>
                     <TableHead>SL</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -508,6 +578,10 @@ export default function StockAdjustmentsPage() {
                         {item.product?.code} – {item.product?.name}
                       </TableCell>
                       <TableCell>{item.type === 'INCREASE' ? 'Tăng' : 'Giảm'}</TableCell>
+                      <TableCell>
+                        {!item.lotCode || item.lotCode === DEFAULT_LOT_CODE ? '—' : item.lotCode}
+                      </TableCell>
+                      <TableCell>{formatExpiry(item.expiryDate) || '—'}</TableCell>
                       <TableCell>{item.quantity}</TableCell>
                     </TableRow>
                   ))}

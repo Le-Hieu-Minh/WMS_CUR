@@ -15,6 +15,8 @@ import { auditLogApi } from '@/features/audit-logs/api/auditLogApi';
 
 const MODULES = [
   { value: 'auth', label: 'Auth' },
+  { value: 'user', label: 'Người dùng' },
+  { value: 'role', label: 'Vai trò' },
   { value: 'goods-receipt', label: 'Nhập kho' },
   { value: 'goods-issue', label: 'Xuất kho' },
   { value: 'stock-take', label: 'Kiểm kê' },

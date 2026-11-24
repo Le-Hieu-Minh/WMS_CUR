@@ -12,6 +12,23 @@ describe('stockTakeSchema', () => {
     expect(result.success).toBe(true);
   });
 
+  it('accepts lot and expiry for tracked products', () => {
+    const result = stockTakeSchema.safeParse({
+      warehouseId: 'wh-1',
+      takeDate: '2026-07-26',
+      items: [
+        {
+          productId: 'p-1',
+          lotCode: 'LOT-A',
+          expiryDate: '2027-01-01',
+          countedQty: 5,
+        },
+      ],
+    });
+
+    expect(result.success).toBe(true);
+  });
+
   it('rejects negative countedQty', () => {
     const result = stockTakeSchema.safeParse({
       warehouseId: 'wh-1',

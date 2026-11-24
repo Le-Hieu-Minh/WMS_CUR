@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -24,6 +24,8 @@ import { productApi, warehouseApi } from '@/features/master-data/api/masterDataA
 import { stockTakeApi } from '@/features/stock-takes/api/stockTakeApi';
 import { stockTakeSchema } from '@/features/stock-takes/schemas/stockTakeSchema';
 
+const DEFAULT_LOT_CODE = 'DEFAULT';
+
 function getErrorMessage(error) {
   return error?.response?.data?.message || 'Có lỗi xảy ra';
 }
@@ -32,12 +34,32 @@ function todayISO() {
   return new Date().toISOString().slice(0, 10);
 }
 
+function formatExpiry(value) {
+  if (!value) return '';
+  return String(value).slice(0, 10);
+}
+
+function emptyItem() {
+  return { productId: '', lotCode: '', expiryDate: '', systemQty: 0, countedQty: 0, note: '' };
+}
+
 const emptyForm = {
   warehouseId: '',
   takeDate: todayISO(),
   note: '',
-  items: [{ productId: '', systemQty: 0, countedQty: 0, note: '' }],
+  items: [emptyItem()],
 };
+
+function mapItemForForm(item) {
+  return {
+    productId: item.productId,
+    lotCode: item.lotCode && item.lotCode !== DEFAULT_LOT_CODE ? item.lotCode : item.lotCode || '',
+    expiryDate: formatExpiry(item.expiryDate),
+    systemQty: item.systemQty ?? 0,
+    countedQty: item.countedQty ?? 0,
+    note: item.note || '',
+  };
+}
 
 export default function StockTakesPage() {
   const queryClient = useQueryClient();
@@ -99,6 +121,12 @@ export default function StockTakesPage() {
   const warehouseId = watch('warehouseId');
   const watchedItems = watch('items');
 
+  const productMap = useMemo(() => {
+    const map = new Map();
+    (optionsQuery.data?.products || []).forEach((product) => map.set(product.id, product));
+    return map;
+  }, [optionsQuery.data?.products]);
+
   useEffect(() => {
     if (!dialogOpen) return;
     if (editing) {
@@ -106,13 +134,7 @@ export default function StockTakesPage() {
         warehouseId: editing.warehouseId,
         takeDate: editing.takeDate?.slice?.(0, 10) || todayISO(),
         note: editing.note || '',
-        items:
-          editing.items?.map((item) => ({
-            productId: item.productId,
-            systemQty: item.systemQty,
-            countedQty: item.countedQty,
-            note: item.note || '',
-          })) || emptyForm.items,
+        items: editing.items?.map(mapItemForForm) || [emptyItem()],
       });
     } else {
       reset(emptyForm);
@@ -173,17 +195,10 @@ export default function StockTakesPage() {
       const { data } = await stockTakeApi.getWarehouseProducts(whId);
       const rows = data.data || [];
       if (rows.length === 0) {
-        replace([{ productId: '', systemQty: 0, countedQty: 0, note: '' }]);
+        replace([emptyItem()]);
         setFormError('Kho này chưa có tồn kho. Thêm sản phẩm thủ công hoặc nhập kho trước.');
       } else {
-        replace(
-          rows.map((row) => ({
-            productId: row.productId,
-            systemQty: row.systemQty,
-            countedQty: row.countedQty,
-            note: '',
-          }))
-        );
+        replace(rows.map(mapItemForForm));
       }
     } catch (error) {
       setFormError(getErrorMessage(error));
@@ -224,6 +239,8 @@ export default function StockTakesPage() {
       note: values.note || null,
       items: values.items.map((item) => ({
         productId: item.productId,
+        lotCode: item.lotCode || null,
+        expiryDate: item.expiryDate || null,
         countedQty: item.countedQty,
         note: item.note || null,
       })),
@@ -249,7 +266,7 @@ export default function StockTakesPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-2xl font-bold tracking-tight">Kiểm kê kho</h2>
-          <p className="text-muted-foreground">Đối chiếu tồn hệ thống với số lượng thực tế</p>
+          <p className="text-muted-foreground">Đối chiếu tồn hệ thống với số lượng thực tế theo sản phẩm / lô</p>
         </div>
         {hasPermission('stock-take:create') && (
           <Button onClick={openCreate}>
@@ -363,7 +380,7 @@ export default function StockTakesPage() {
       )}
 
       <Dialog open={dialogOpen} onOpenChange={(open) => (!open ? closeDialog() : setDialogOpen(open))}>
-        <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
+        <DialogContent className="max-h-[90vh] max-w-5xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editing ? 'Sửa phiếu kiểm kê' : 'Tạo phiếu kiểm kê'}</DialogTitle>
           </DialogHeader>
@@ -404,17 +421,18 @@ export default function StockTakesPage() {
                 <Label>Dòng kiểm kê *</Label>
                 <div className="flex gap-2">
                   {warehouseId && !editing && (
-                    <Button type="button" variant="outline" size="sm" onClick={() => loadWarehouseStock(warehouseId)} disabled={loadingProducts}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => loadWarehouseStock(warehouseId)}
+                      disabled={loadingProducts}
+                    >
                       {loadingProducts ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                       Tải tồn kho
                     </Button>
                   )}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => append({ productId: '', systemQty: 0, countedQty: 0, note: '' })}
-                  >
+                  <Button type="button" variant="outline" size="sm" onClick={() => append(emptyItem())}>
                     <Plus className="h-4 w-4" />
                     Thêm dòng
                   </Button>
@@ -424,16 +442,26 @@ export default function StockTakesPage() {
 
               <div className="space-y-2">
                 {fields.map((field, index) => {
+                  const selectedProductId = watchedItems?.[index]?.productId;
+                  const selectedProduct = productMap.get(selectedProductId);
+                  const trackExpiry = Boolean(selectedProduct?.trackExpiry);
                   const systemQty = Number(watchedItems?.[index]?.systemQty || 0);
                   const countedQty = Number(watchedItems?.[index]?.countedQty || 0);
                   const variance = countedQty - systemQty;
 
                   return (
                     <div key={field.id} className="grid gap-2 rounded-md border p-3 sm:grid-cols-12">
-                      <div className="sm:col-span-4">
+                      <div className={trackExpiry ? 'sm:col-span-3' : 'sm:col-span-4'}>
                         <Select
-                          value={watch(`items.${index}.productId`) || undefined}
-                          onValueChange={(v) => setValue(`items.${index}.productId`, v, { shouldValidate: true })}
+                          value={selectedProductId || undefined}
+                          onValueChange={(v) => {
+                            setValue(`items.${index}.productId`, v, { shouldValidate: true });
+                            const product = productMap.get(v);
+                            if (!product?.trackExpiry) {
+                              setValue(`items.${index}.lotCode`, '');
+                              setValue(`items.${index}.expiryDate`, '');
+                            }
+                          }}
                         >
                           <SelectTrigger>
                             <SelectValue placeholder="Sản phẩm" />
@@ -442,18 +470,34 @@ export default function StockTakesPage() {
                             {options.products.map((p) => (
                               <SelectItem key={p.id} value={p.id}>
                                 {p.code} – {p.name}
+                                {p.trackExpiry ? ' (HSD)' : ''}
                               </SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
                       </div>
-                      <div className="sm:col-span-2">
+                      {trackExpiry && (
+                        <>
+                          <div className="sm:col-span-2">
+                            <Input placeholder="Mã lô *" {...register(`items.${index}.lotCode`)} />
+                          </div>
+                          <div className="sm:col-span-2">
+                            <Input type="date" title="HSD" {...register(`items.${index}.expiryDate`)} />
+                          </div>
+                        </>
+                      )}
+                      <div className="sm:col-span-1">
                         <Input type="number" readOnly className="bg-muted" value={systemQty} title="Tồn hệ thống" />
                       </div>
-                      <div className="sm:col-span-2">
-                        <Input type="number" step="0.001" placeholder="Đếm thực tế" {...register(`items.${index}.countedQty`)} />
+                      <div className="sm:col-span-1">
+                        <Input
+                          type="number"
+                          step="0.001"
+                          placeholder="Đếm"
+                          {...register(`items.${index}.countedQty`)}
+                        />
                       </div>
-                      <div className="sm:col-span-2">
+                      <div className="sm:col-span-1">
                         <Input
                           readOnly
                           className={variance === 0 ? 'bg-muted' : variance > 0 ? 'bg-green-50' : 'bg-red-50'}
@@ -461,7 +505,7 @@ export default function StockTakesPage() {
                           title="Chênh lệch"
                         />
                       </div>
-                      <div className="sm:col-span-1">
+                      <div className={trackExpiry ? 'sm:col-span-1' : 'sm:col-span-2'}>
                         <Input placeholder="Note" {...register(`items.${index}.note`)} />
                       </div>
                       <div className="sm:col-span-1">
@@ -480,7 +524,9 @@ export default function StockTakesPage() {
                   );
                 })}
               </div>
-              <p className="text-xs text-muted-foreground">Cột: Sản phẩm | Tồn hệ thống | Số đếm | Chênh lệch | Ghi chú</p>
+              <p className="text-xs text-muted-foreground">
+                SP quản lý HSD: bắt buộc mã lô. Tải tồn kho sẽ tách từng dòng theo lô.
+              </p>
             </div>
 
             <div className="space-y-2">
@@ -530,6 +576,8 @@ export default function StockTakesPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>SP</TableHead>
+                    <TableHead>Lô</TableHead>
+                    <TableHead>HSD</TableHead>
                     <TableHead className="text-right">Hệ thống</TableHead>
                     <TableHead className="text-right">Đếm</TableHead>
                     <TableHead className="text-right">Chênh</TableHead>
@@ -541,6 +589,10 @@ export default function StockTakesPage() {
                       <TableCell>
                         {item.product?.code} – {item.product?.name}
                       </TableCell>
+                      <TableCell>
+                        {!item.lotCode || item.lotCode === DEFAULT_LOT_CODE ? '—' : item.lotCode}
+                      </TableCell>
+                      <TableCell>{formatExpiry(item.expiryDate) || '—'}</TableCell>
                       <TableCell className="text-right">{item.systemQty}</TableCell>
                       <TableCell className="text-right">{item.countedQty}</TableCell>
                       <TableCell className="text-right">{item.variance}</TableCell>
@@ -557,7 +609,7 @@ export default function StockTakesPage() {
         open={Boolean(confirmTarget)}
         onOpenChange={(open) => !open && setConfirmTarget(null)}
         title="Xác nhận kiểm kê"
-        description={`Xác nhận ${confirmTarget?.code}? Tồn kho sẽ được cập nhật theo số đếm thực tế.`}
+        description={`Xác nhận ${confirmTarget?.code}? Tồn kho (theo lô nếu có) sẽ được cập nhật theo số đếm thực tế.`}
         confirmLabel="Xác nhận"
         loading={confirmMutation.isPending}
         onConfirm={() => confirmMutation.mutate(confirmTarget.id)}

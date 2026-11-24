@@ -11,6 +11,24 @@ describe('stockAdjustmentSchema', () => {
     expect(result.success).toBe(true);
   });
 
+  it('accepts increase with lot and expiry', () => {
+    const result = stockAdjustmentSchema.safeParse({
+      warehouseId: 'wh-1',
+      adjustDate: '2026-07-26',
+      reason: 'Bù tồn',
+      items: [
+        {
+          productId: 'p1',
+          type: 'INCREASE',
+          quantity: 3,
+          lotCode: 'LOT-01',
+          expiryDate: '2027-06-01',
+        },
+      ],
+    });
+    expect(result.success).toBe(true);
+  });
+
   it('rejects short reason', () => {
     const result = stockAdjustmentSchema.safeParse({
       warehouseId: 'wh-1',

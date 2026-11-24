@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 const itemSchema = z.object({
   productId: z.string().min(1, 'Chọn sản phẩm'),
+  lotCode: z.string().optional().nullable(),
+  expiryDate: z.string().optional().nullable(),
   type: z.enum(['INCREASE', 'DECREASE'], { required_error: 'Chọn loại điều chỉnh' }),
   quantity: z.coerce.number().positive('Số lượng phải lớn hơn 0'),
   note: z.string().optional().nullable(),
