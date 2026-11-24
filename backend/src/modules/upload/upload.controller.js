@@ -14,7 +14,10 @@ function assertUploadPermission(req, folder) {
     return;
   }
 
-  if (folder === 'products' && permissions.includes('product:update')) {
+  if (
+    folder === 'products' &&
+    (permissions.includes('product:create') || permissions.includes('product:update'))
+  ) {
     return;
   }
 

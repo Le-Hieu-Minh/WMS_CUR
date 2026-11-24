@@ -1,8 +1,10 @@
+import { ImagePreview } from '@/components/shared/ImageUpload';
 import { MasterDataListPage } from '@/features/master-data/components/MasterDataListPage';
 import { productApi } from '@/features/master-data/api/masterDataApi';
 import { productSchema } from '@/features/master-data/schemas/masterDataSchema';
 
 const fields = [
+  { name: 'imageUrl', label: 'Ảnh sản phẩm', type: 'image', folder: 'products', previewName: 'name' },
   { name: 'code', label: 'Mã SP', placeholder: 'PRD-001' },
   { name: 'name', label: 'Tên sản phẩm', placeholder: 'Laptop Dell' },
   { name: 'category', label: 'Danh mục' },
@@ -16,6 +18,13 @@ const fields = [
 ];
 
 const columns = [
+  {
+    key: 'imageUrl',
+    label: 'Ảnh',
+    render: (item) => (
+      <ImagePreview name={item.name} url={item.imageUrl} className="h-10 w-10" />
+    ),
+  },
   { key: 'code', label: 'Mã' },
   { key: 'name', label: 'Tên' },
   { key: 'category', label: 'Danh mục' },
@@ -44,6 +53,7 @@ export default function ProductsPage() {
       columns={columns}
       permissions={{ create: 'product:create', update: 'product:update', delete: 'product:delete' }}
       defaultValues={{
+        imageUrl: null,
         code: '',
         name: '',
         category: '',

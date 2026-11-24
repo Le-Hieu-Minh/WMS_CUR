@@ -20,6 +20,7 @@ export const productSchema = z.object({
   minStock: z.coerce.number().int().min(0).default(0),
   trackExpiry: z.boolean().optional().default(false),
   expiryAlertDays: z.coerce.number().int().min(1).max(365).optional().default(30),
+  imageUrl: z.string().url('URL ảnh không hợp lệ').nullable().optional(),
 });
 
 export const supplierSchema = z.object({

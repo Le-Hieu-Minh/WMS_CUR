@@ -17,6 +17,7 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { ImageUpload } from '@/components/shared/ImageUpload';
 import { Pagination } from '@/components/shared/Pagination';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -25,8 +26,23 @@ function getErrorMessage(error) {
   return error?.response?.data?.message || 'Có lỗi xảy ra';
 }
 
-function FormField({ field, register, errors }) {
+function FormField({ field, register, errors, setValue, watch }) {
   const error = errors[field.name]?.message;
+
+  if (field.type === 'image') {
+    return (
+      <div className="space-y-2">
+        <Label>{field.label}</Label>
+        <ImageUpload
+          name={watch(field.previewName || 'name') || field.label}
+          value={watch(field.name)}
+          folder={field.folder || 'uploads'}
+          onChange={(url) => setValue(field.name, url, { shouldValidate: true })}
+        />
+        {error && <p className="text-sm text-destructive">{error}</p>}
+      </div>
+    );
+  }
 
   if (field.type === 'textarea') {
     return (
@@ -105,6 +121,8 @@ export function MasterDataListPage({
     register,
     handleSubmit,
     reset,
+    setValue,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(schema),
@@ -160,7 +178,13 @@ export function MasterDataListPage({
     setFormError('');
     reset(
       fields.reduce((acc, field) => {
-        acc[field.name] = item[field.name] ?? defaultValues[field.name] ?? '';
+        if (field.name in item) {
+          acc[field.name] = item[field.name];
+        } else if (defaultValues[field.name] !== undefined) {
+          acc[field.name] = defaultValues[field.name];
+        } else {
+          acc[field.name] = field.type === 'image' ? null : '';
+        }
         return acc;
       }, {})
     );
@@ -321,6 +345,8 @@ export function MasterDataListPage({
                 field={field}
                 register={register}
                 errors={errors}
+                setValue={setValue}
+                watch={watch}
               />
             ))}
             {formError && (

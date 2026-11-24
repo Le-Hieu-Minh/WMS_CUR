@@ -1,5 +1,6 @@
 import { ApiError, HttpStatus } from '../../utils/apiError.js';
 import { buildPagination, parsePagination } from '../../utils/pagination.js';
+import { deleteFile, extractKeyFromPublicUrl } from '../../services/upload.service.js';
 import { productRepository } from './product.repository.js';
 
 function normalizeCode(code) {
@@ -40,6 +41,17 @@ async function assertCodeUnique(code, excludeId = null) {
   const existing = await productRepository.findByCode(code);
   if (existing && existing.id !== excludeId) {
     throw new ApiError(HttpStatus.CONFLICT, 'Mã sản phẩm đã tồn tại');
+  }
+}
+
+async function cleanupOldImage(oldUrl, nextUrl) {
+  if (!oldUrl || oldUrl === nextUrl) return;
+  const oldKey = extractKeyFromPublicUrl(oldUrl);
+  if (!oldKey) return;
+  try {
+    await deleteFile(oldKey);
+  } catch {
+    // Ignore cleanup failures.
   }
 }
 
@@ -95,6 +107,10 @@ export const productService = {
       const code = normalizeCode(payload.code);
       await assertCodeUnique(code, id);
       payload.code = code;
+    }
+
+    if (payload.imageUrl !== undefined) {
+      await cleanupOldImage(item.imageUrl, payload.imageUrl);
     }
 
     const updated = await productRepository.update(id, {
