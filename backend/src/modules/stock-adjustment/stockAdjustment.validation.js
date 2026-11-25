@@ -7,7 +7,8 @@ const itemSchema = z.object({
   lotCode: z.string().trim().max(50).optional().nullable(),
   expiryDate: z.string().optional().nullable(),
   type: z.enum(['INCREASE', 'DECREASE']),
-  quantity: z.coerce.number().positive('Số lượng phải lớn hơn 0'),
+  // 0 chỉ hợp lệ khi tăng, để sửa HSD của lô đã có (kiểm tra thêm ở service)
+  quantity: z.coerce.number().min(0, 'Số lượng không được âm'),
   note: z.string().trim().max(500).optional().nullable(),
 });
 

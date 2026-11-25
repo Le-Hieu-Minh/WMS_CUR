@@ -395,7 +395,7 @@ export default function UsersPage() {
         onConfirm={() =>
           statusMutation.mutate({ id: statusTarget.user.id, status: statusTarget.status })
         }
-        loading={statusMutation.isPending}
+        mutation={statusMutation}
         confirmLabel={statusTarget?.status === 'ACTIVE' ? 'Kích hoạt' : 'Vô hiệu hóa'}
       />
     </div>

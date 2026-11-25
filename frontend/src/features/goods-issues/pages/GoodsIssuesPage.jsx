@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -19,15 +19,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Pagination } from '@/components/shared/Pagination';
 import { StatusBadge } from '@/components/shared/StatusBadge';
+import { EntitySelect, productLabel } from '@/components/shared/EntitySelect';
+import { useEntityMap } from '@/hooks/useEntityMap';
 import { usePermissions } from '@/hooks/usePermissions';
+import { getErrorMessage } from '@/lib/errors';
 import { todayISO } from '@/lib/date';
 import { customerApi, productApi, warehouseApi } from '@/features/master-data/api/masterDataApi';
 import { goodsIssueApi } from '@/features/goods-issues/api/goodsIssueApi';
+import { formatAllocations } from '@/features/goods-issues/lib/allocations';
 import { goodsIssueSchema } from '@/features/goods-issues/schemas/goodsIssueSchema';
-
-function getErrorMessage(error) {
-  return error?.response?.data?.message || 'Có lỗi xảy ra';
-}
 
 function emptyForm() {
   return {
@@ -53,6 +53,8 @@ export default function GoodsIssuesPage() {
   const [cancelTarget, setCancelTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [formError, setFormError] = useState('');
+  const [actionError, setActionError] = useState('');
+  const entities = useEntityMap();
 
   const listQuery = useQuery({
     queryKey: ['goods-issues', { page, search, status: statusFilter }],
@@ -65,23 +67,6 @@ export default function GoodsIssuesPage() {
       });
       return data;
     },
-  });
-
-  const optionsQuery = useQuery({
-    queryKey: ['goods-issues', 'options'],
-    queryFn: async () => {
-      const [warehouses, products, customers] = await Promise.all([
-        warehouseApi.list({ limit: 100, status: 'ACTIVE' }),
-        productApi.list({ limit: 100, status: 'ACTIVE' }),
-        customerApi.list({ limit: 100, status: 'ACTIVE' }),
-      ]);
-      return {
-        warehouses: warehouses.data.data || [],
-        products: products.data.data || [],
-        customers: customers.data.data || [],
-      };
-    },
-    enabled: dialogOpen,
   });
 
   const {
@@ -184,16 +169,28 @@ export default function GoodsIssuesPage() {
     setDialogOpen(true);
   };
 
+  const fetchDetail = async (row) => {
+    setActionError('');
+    try {
+      const { data } = await goodsIssueApi.getById(row.id);
+      entities.remember(data.data.warehouse, data.data.customer, ...data.data.items.map((item) => item.product));
+      return data.data;
+    } catch (error) {
+      setActionError(getErrorMessage(error));
+      return null;
+    }
+  };
+
   const openEdit = async (row) => {
     setFormError('');
-    const { data } = await goodsIssueApi.getById(row.id);
-    setEditing(data.data);
+    const detail = await fetchDetail(row);
+    if (!detail) return;
+    setEditing(detail);
     setDialogOpen(true);
   };
 
   const openView = async (row) => {
-    const { data } = await goodsIssueApi.getById(row.id);
-    setViewing(data.data);
+    setViewing(await fetchDetail(row));
   };
 
   const closeDialog = () => {
@@ -227,13 +224,6 @@ export default function GoodsIssuesPage() {
 
   const rows = listQuery.data?.data || [];
   const pagination = listQuery.data?.pagination;
-  const options = optionsQuery.data || { warehouses: [], products: [], customers: [] };
-
-  const productMap = useMemo(() => {
-    const map = new Map();
-    options.products.forEach((p) => map.set(p.id, p));
-    return map;
-  }, [options.products]);
 
   return (
     <div className="space-y-4">
@@ -279,6 +269,15 @@ export default function GoodsIssuesPage() {
         </Select>
       </div>
 
+      {actionError && (
+        <div
+          role="alert"
+          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+        >
+          {actionError}
+        </div>
+      )}
+
       <div className="rounded-md border">
         <Table>
           <TableHeader>
@@ -299,7 +298,14 @@ export default function GoodsIssuesPage() {
                 </TableCell>
               </TableRow>
             )}
-            {!listQuery.isLoading && rows.length === 0 && (
+            {listQuery.isError && (
+              <TableRow>
+                <TableCell colSpan={6} className="py-8 text-center text-destructive">
+                  {getErrorMessage(listQuery.error)}
+                </TableCell>
+              </TableRow>
+            )}
+            {listQuery.isSuccess && rows.length === 0 && (
               <TableRow>
                 <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
                   Chưa có phiếu xuất
@@ -326,22 +332,22 @@ export default function GoodsIssuesPage() {
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-1">
                     {draftActions('goods-issue', row).canEdit && (
-                      <Button variant="ghost" size="icon" onClick={() => openEdit(row)}>
+                      <Button variant="ghost" size="icon" title="Sửa" aria-label="Sửa" onClick={() => openEdit(row)}>
                         <Pencil className="h-4 w-4" />
                       </Button>
                     )}
                     {draftActions('goods-issue', row).canConfirm && (
                       <>
-                        <Button variant="ghost" size="icon" onClick={() => openConfirmDialog(row)}>
+                        <Button variant="ghost" size="icon" title="Xác nhận" aria-label="Xác nhận" onClick={() => openConfirmDialog(row)}>
                           <CheckCircle2 className="h-4 w-4 text-green-600" />
                         </Button>
-                        <Button variant="ghost" size="icon" onClick={() => setCancelTarget(row)}>
+                        <Button variant="ghost" size="icon" title="Hủy phiếu" aria-label="Hủy phiếu" onClick={() => setCancelTarget(row)}>
                           <XCircle className="h-4 w-4 text-amber-600" />
                         </Button>
                       </>
                     )}
                     {draftActions('goods-issue', row).canDelete && (
-                      <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(row)}>
+                      <Button variant="ghost" size="icon" title="Xóa" aria-label="Xóa" onClick={() => setDeleteTarget(row)}>
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>
                     )}
@@ -366,42 +372,34 @@ export default function GoodsIssuesPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label>Kho *</Label>
-                <Select
-                  value={warehouseId || undefined}
-                  onValueChange={(v) => setValue('warehouseId', v, { shouldValidate: true })}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Chọn kho" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {options.warehouses.map((wh) => (
-                      <SelectItem key={wh.id} value={wh.id}>
-                        {wh.code} – {wh.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <EntitySelect
+                  kind="warehouses"
+                  api={warehouseApi}
+                  ariaLabel="Kho"
+                  placeholder="Chọn kho"
+                  selected={entities.get(warehouseId)}
+                  onSelect={(warehouse) => {
+                    entities.remember(warehouse);
+                    setValue('warehouseId', warehouse.id, { shouldValidate: true });
+                  }}
+                />
                 {errors.warehouseId && <p className="text-sm text-destructive">{errors.warehouseId.message}</p>}
               </div>
 
               <div className="space-y-2">
                 <Label>Khách hàng</Label>
-                <Select
-                  value={customerId || 'NONE'}
-                  onValueChange={(v) => setValue('customerId', v === 'NONE' ? '' : v)}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Chọn khách hàng" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="NONE">Không chọn</SelectItem>
-                    {options.customers.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>
-                        {c.code} – {c.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <EntitySelect
+                  kind="customers"
+                  api={customerApi}
+                  ariaLabel="Khách hàng"
+                  placeholder="Chọn khách hàng"
+                  clearLabel="Không chọn"
+                  selected={entities.get(customerId)}
+                  onSelect={(customer) => {
+                    entities.remember(customer);
+                    setValue('customerId', customer?.id || '');
+                  }}
+                />
               </div>
 
               <div className="space-y-2">
@@ -429,27 +427,19 @@ export default function GoodsIssuesPage() {
                 {fields.map((field, index) => (
                   <div key={field.id} className="grid gap-2 rounded-md border p-3 sm:grid-cols-12">
                     <div className="sm:col-span-5">
-                      <Select
-                        value={watch(`items.${index}.productId`) || undefined}
-                        onValueChange={(v) => {
-                          setValue(`items.${index}.productId`, v, { shouldValidate: true });
-                          const product = productMap.get(v);
-                          if (product) {
-                            setValue(`items.${index}.unitPrice`, Number(product.price) || 0);
-                          }
+                      <EntitySelect
+                        kind="products"
+                        api={productApi}
+                        ariaLabel={`Sản phẩm dòng ${index + 1}`}
+                        placeholder="Sản phẩm"
+                        renderLabel={productLabel}
+                        selected={entities.get(watch(`items.${index}.productId`))}
+                        onSelect={(product) => {
+                          entities.remember(product);
+                          setValue(`items.${index}.productId`, product.id, { shouldValidate: true });
+                          setValue(`items.${index}.unitPrice`, Number(product.price) || 0);
                         }}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Sản phẩm" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {options.products.map((p) => (
-                            <SelectItem key={p.id} value={p.id}>
-                              {p.code} – {p.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      />
                       {errors.items?.[index]?.productId && (
                         <p className="text-sm text-destructive">{errors.items[index].productId.message}</p>
                       )}
@@ -530,6 +520,7 @@ export default function GoodsIssuesPage() {
                   <TableRow>
                     <TableHead>SP</TableHead>
                     <TableHead>SL</TableHead>
+                    <TableHead>Lô đã xuất</TableHead>
                     <TableHead>Đơn giá</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -540,6 +531,11 @@ export default function GoodsIssuesPage() {
                         {item.product?.code} – {item.product?.name}
                       </TableCell>
                       <TableCell>{item.quantity}</TableCell>
+                      <TableCell>
+                        {formatAllocations(item.lotAllocations).map((text) => (
+                          <div key={text}>{text}</div>
+                        ))}
+                      </TableCell>
                       <TableCell>{Number(item.unitPrice).toLocaleString('vi-VN')}</TableCell>
                     </TableRow>
                   ))}
@@ -567,7 +563,7 @@ export default function GoodsIssuesPage() {
             : `Xác nhận ${confirmTarget?.code}? Tồn kho sẽ bị trừ theo FEFO.`
         }
         confirmLabel="Xác nhận"
-        loading={confirmMutation.isPending}
+        mutation={confirmMutation}
         onConfirm={() => confirmMutation.mutate(confirmTarget.id)}
       />
 
@@ -577,7 +573,7 @@ export default function GoodsIssuesPage() {
         title="Hủy phiếu xuất"
         description={`Hủy phiếu nháp ${cancelTarget?.code}?`}
         confirmLabel="Hủy phiếu"
-        loading={cancelMutation.isPending}
+        mutation={cancelMutation}
         onConfirm={() => cancelMutation.mutate(cancelTarget.id)}
       />
 
@@ -587,7 +583,7 @@ export default function GoodsIssuesPage() {
         title="Xóa phiếu xuất"
         description={`Xóa vĩnh viễn phiếu nháp ${deleteTarget?.code}?`}
         confirmLabel="Xóa"
-        loading={deleteMutation.isPending}
+        mutation={deleteMutation}
         onConfirm={() => deleteMutation.mutate(deleteTarget.id)}
       />
     </div>

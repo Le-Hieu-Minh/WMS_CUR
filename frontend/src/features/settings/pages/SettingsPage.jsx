@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { AvatarUpload } from '@/components/shared/AvatarUpload';
 import { ChangePasswordForm } from '@/features/auth/components/ChangePasswordForm';
+import { FullNameForm } from '@/features/settings/components/FullNameForm';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { env } from '@/config/env';
 
@@ -75,9 +76,10 @@ export default function SettingsPage() {
               {profileMessage && <p className="text-sm text-green-700">{profileMessage}</p>}
             </div>
 
+            <FullNameForm key={user?.fullName} fullName={user?.fullName} onSave={updateProfile} />
+
             <div className="grid gap-4 sm:grid-cols-2">
-              <ProfileField label="Họ tên">{user?.fullName || '—'}</ProfileField>
-              <ProfileField label="Email">{user?.email || '—'}</ProfileField>
+                            <ProfileField label="Email">{user?.email || '—'}</ProfileField>
               <ProfileField label="Vai trò">{user?.role?.name || '—'}</ProfileField>
               <ProfileField label="Trạng thái">
                 {user?.status ? <StatusBadge status={user.status} /> : '—'}

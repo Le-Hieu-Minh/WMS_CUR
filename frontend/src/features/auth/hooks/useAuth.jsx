@@ -55,7 +55,8 @@ export function AuthProvider({ children }) {
       localStorage.removeItem(TOKEN_KEYS.access);
       localStorage.removeItem(TOKEN_KEYS.refresh);
       setHasToken(false);
-      queryClient.removeQueries({ queryKey: ['auth'] });
+      // Người đăng nhập sau trên cùng trình duyệt không được thấy dữ liệu của người trước
+      queryClient.clear();
     },
   });
 

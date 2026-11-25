@@ -27,7 +27,7 @@ export function Header() {
       <Button variant="ghost" size="sm" asChild>
         <Link to="/settings">Cài đặt</Link>
       </Button>
-      <Button variant="ghost" size="icon" onClick={handleLogout} disabled={isLoggingOut}>
+      <Button variant="ghost" size="icon" title="Đăng xuất" aria-label="Đăng xuất" onClick={handleLogout} disabled={isLoggingOut}>
         <LogOut className="h-4 w-4" />
       </Button>
     </header>

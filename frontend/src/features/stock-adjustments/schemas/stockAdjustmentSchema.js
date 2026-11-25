@@ -1,13 +1,19 @@
 import { z } from 'zod';
 
-const itemSchema = z.object({
+const itemSchema = z
+  .object({
   productId: z.string().min(1, 'Chọn sản phẩm'),
   lotCode: z.string().optional().nullable(),
   expiryDate: z.string().optional().nullable(),
   type: z.enum(['INCREASE', 'DECREASE'], { required_error: 'Chọn loại điều chỉnh' }),
-  quantity: z.coerce.number().positive('Số lượng phải lớn hơn 0'),
+  quantity: z.coerce.number().min(0, 'Số lượng không được âm'),
   note: z.string().optional().nullable(),
-});
+})
+  // 0 chỉ dùng để sửa HSD của lô đã có, server kiểm tra thêm
+  .refine((item) => item.quantity > 0 || (item.type === 'INCREASE' && item.lotCode), {
+    message: 'Số lượng phải lớn hơn 0',
+    path: ['quantity'],
+  });
 
 export const stockAdjustmentSchema = z.object({
   warehouseId: z.string().min(1, 'Chọn kho'),

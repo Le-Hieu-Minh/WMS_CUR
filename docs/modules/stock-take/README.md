@@ -49,7 +49,7 @@ stateDiagram-v2
 | BR-ST-06 | Kho và sản phẩm phải `ACTIVE` |
 | BR-ST-07 | `counted_qty ≥ 0` |
 | BR-ST-08 | Mã phiếu: `ST-YYYYMMDD-####` (tự sinh) |
-| BR-ST-09 | SP `trackExpiry` bắt buộc mã lô trên FE/BE |
+| BR-ST-09 | SP `trackExpiry` bắt buộc mã lô trên FE/BE; lô chưa có trong kho bắt buộc thêm HSD (400) |
 
 ## Technical Design
 

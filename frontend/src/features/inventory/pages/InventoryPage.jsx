@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Pagination } from '@/components/shared/Pagination';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { EntitySelect } from '@/components/shared/EntitySelect';
 import { warehouseApi } from '@/features/master-data/api/masterDataApi';
 import { inventoryApi } from '@/features/inventory/api/inventoryApi';
 
@@ -20,17 +21,10 @@ export default function InventoryPage() {
   const [view, setView] = useState('summary');
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
-  const [warehouseId, setWarehouseId] = useState('');
+  const [warehouse, setWarehouse] = useState(null);
+  const warehouseId = warehouse?.id;
   const [lowStock, setLowStock] = useState(false);
   const [expiryStatus, setExpiryStatus] = useState('');
-
-  const warehousesQuery = useQuery({
-    queryKey: ['warehouses', 'options'],
-    queryFn: async () => {
-      const { data } = await warehouseApi.list({ limit: 100, status: 'ACTIVE' });
-      return data.data || [];
-    },
-  });
 
   const listQuery = useQuery({
     queryKey: ['inventories', { page, search, warehouseId, lowStock, view, expiryStatus }],
@@ -58,7 +52,6 @@ export default function InventoryPage() {
 
   const rows = listQuery.data?.data || [];
   const pagination = listQuery.data?.pagination;
-  const warehouses = warehousesQuery.data || [];
 
   return (
     <div className="space-y-4">
@@ -86,25 +79,19 @@ export default function InventoryPage() {
           }}
           className="sm:max-w-xs"
         />
-        <Select
-          value={warehouseId || 'ALL'}
-          onValueChange={(value) => {
-            setWarehouseId(value === 'ALL' ? '' : value);
+        <EntitySelect
+          kind="warehouses"
+          api={warehouseApi}
+          ariaLabel="Kho"
+          placeholder="Tất cả kho"
+          clearLabel="Tất cả kho"
+          selected={warehouse}
+          onSelect={(value) => {
+            setWarehouse(value);
             setPage(1);
           }}
-        >
-          <SelectTrigger className="sm:w-56">
-            <SelectValue placeholder="Kho" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">Tất cả kho</SelectItem>
-            {warehouses.map((wh) => (
-              <SelectItem key={wh.id} value={wh.id}>
-                {wh.code} – {wh.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          className="sm:w-56"
+        />
         {view === 'summary' ? (
           <Select
             value={lowStock ? 'LOW' : 'ALL'}

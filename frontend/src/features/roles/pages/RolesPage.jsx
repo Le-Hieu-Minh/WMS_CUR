@@ -305,7 +305,7 @@ export default function RolesPage() {
         title="Xóa vai trò"
         description={`Bạn có chắc muốn xóa vai trò "${deleteTarget?.name}"?`}
         onConfirm={() => deleteMutation.mutate(deleteTarget.id)}
-        loading={deleteMutation.isPending}
+        mutation={deleteMutation}
       />
     </div>
   );

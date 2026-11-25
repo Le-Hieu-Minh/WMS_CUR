@@ -93,7 +93,7 @@ JWT + authorize per route.
 
 ## Examples
 
-Confirm INCREASE tạo/cập nhật `inventory_lots` (via `increaseLot`); SP `trackExpiry` + DECREASE bắt buộc `lotCode` của lô có trong kho (400 nếu thiếu/không có), trừ đúng lô đó kể cả đã hết hạn; SP khác trừ theo `decreaseLotFefo`. Nháp cũ chưa chọn lô → 409 khi confirm, cần sửa phiếu.
+Confirm INCREASE tạo/cập nhật `inventory_lots` (via `increaseLot`); SP `trackExpiry` + DECREASE bắt buộc `lotCode` của lô có trong kho (400 nếu thiếu/không có), trừ đúng lô đó kể cả đã hết hạn; SP khác trừ theo `decreaseLotFefo`. INCREASE `quantity = 0` chỉ hợp lệ với SP `trackExpiry` và lô đã có (sửa HSD). Nháp cũ chưa chọn lô → 409 khi confirm, cần sửa phiếu.
 
 ## Design Decisions
 

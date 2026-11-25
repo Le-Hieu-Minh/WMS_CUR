@@ -19,6 +19,7 @@ const detailInclude = {
           name: true,
           unit: true,
           status: true,
+          trackExpiry: true,
         },
       },
     },

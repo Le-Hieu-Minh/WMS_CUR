@@ -386,7 +386,7 @@ export function MasterDataListPage({
             deactivateMutation.mutate(statusTarget.item.id);
           }
         }}
-        loading={deactivateMutation.isPending || reactivateMutation.isPending}
+        mutation={statusTarget?.action === 'reactivate' ? reactivateMutation : deactivateMutation}
         confirmLabel={statusTarget?.action === 'reactivate' ? 'Kích hoạt' : 'Vô hiệu hóa'}
       />
     </div>

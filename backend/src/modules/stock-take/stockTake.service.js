@@ -124,6 +124,13 @@ async function buildItemsWithSnapshot(warehouseId, items) {
     const expiryInput = parseExpiryInput(item.expiryDate);
     const lot = await inventoryRepository.findLotByKey(warehouseId, item.productId, lotCode);
 
+    if (product?.trackExpiry && !lot && !expiryInput) {
+      throw new ApiError(
+        HttpStatus.BAD_REQUEST,
+        `Lô ${lotCode} của sản phẩm ${product.code} chưa có trong kho, cần nhập ngày hết hạn`
+      );
+    }
+
     result.push({
       productId: item.productId,
       lotCode,

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -19,7 +19,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Pagination } from '@/components/shared/Pagination';
 import { StatusBadge } from '@/components/shared/StatusBadge';
+import { EntitySelect, productLabel } from '@/components/shared/EntitySelect';
+import { useEntityMap } from '@/hooks/useEntityMap';
 import { usePermissions } from '@/hooks/usePermissions';
+import { getErrorMessage } from '@/lib/errors';
 import { todayISO } from '@/lib/date';
 import { productApi, warehouseApi } from '@/features/master-data/api/masterDataApi';
 import { LotSelect } from '@/features/stock-adjustments/components/LotSelect';
@@ -27,10 +30,6 @@ import { stockAdjustmentApi } from '@/features/stock-adjustments/api/stockAdjust
 import { stockAdjustmentSchema } from '@/features/stock-adjustments/schemas/stockAdjustmentSchema';
 
 const DEFAULT_LOT_CODE = 'DEFAULT';
-
-function getErrorMessage(error) {
-  return error?.response?.data?.message || 'Có lỗi xảy ra';
-}
 
 function formatExpiry(value) {
   if (!value) return '';
@@ -75,6 +74,8 @@ export default function StockAdjustmentsPage() {
   const [cancelTarget, setCancelTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [formError, setFormError] = useState('');
+  const [actionError, setActionError] = useState('');
+  const entities = useEntityMap();
 
   const listQuery = useQuery({
     queryKey: ['stock-adjustments', { page, search, status: statusFilter }],
@@ -87,21 +88,6 @@ export default function StockAdjustmentsPage() {
       });
       return data;
     },
-  });
-
-  const optionsQuery = useQuery({
-    queryKey: ['stock-adjustments', 'options'],
-    queryFn: async () => {
-      const [warehouses, products] = await Promise.all([
-        warehouseApi.list({ limit: 100, status: 'ACTIVE' }),
-        productApi.list({ limit: 100, status: 'ACTIVE' }),
-      ]);
-      return {
-        warehouses: warehouses.data.data || [],
-        products: products.data.data || [],
-      };
-    },
-    enabled: dialogOpen,
   });
 
   const {
@@ -121,12 +107,6 @@ export default function StockAdjustmentsPage() {
   const { fields, append, remove } = useFieldArray({ control, name: 'items' });
   const warehouseId = watch('warehouseId');
   const watchedItems = watch('items');
-
-  const productMap = useMemo(() => {
-    const map = new Map();
-    (optionsQuery.data?.products || []).forEach((product) => map.set(product.id, product));
-    return map;
-  }, [optionsQuery.data?.products]);
 
   useEffect(() => {
     if (!dialogOpen) return;
@@ -194,16 +174,28 @@ export default function StockAdjustmentsPage() {
     setDialogOpen(true);
   };
 
+  const fetchDetail = async (row) => {
+    setActionError('');
+    try {
+      const { data } = await stockAdjustmentApi.getById(row.id);
+      entities.remember(data.data.warehouse, ...data.data.items.map((item) => item.product));
+      return data.data;
+    } catch (error) {
+      setActionError(getErrorMessage(error));
+      return null;
+    }
+  };
+
   const openEdit = async (row) => {
     setFormError('');
-    const { data } = await stockAdjustmentApi.getById(row.id);
-    setEditing(data.data);
+    const detail = await fetchDetail(row);
+    if (!detail) return;
+    setEditing(detail);
     setDialogOpen(true);
   };
 
   const openView = async (row) => {
-    const { data } = await stockAdjustmentApi.getById(row.id);
-    setViewing(data.data);
+    setViewing(await fetchDetail(row));
   };
 
   const closeDialog = () => {
@@ -219,7 +211,7 @@ export default function StockAdjustmentsPage() {
       .map((item, index) => ({ item, index }))
       .filter(
         ({ item }) =>
-          item.type === 'DECREASE' && productMap.get(item.productId)?.trackExpiry && !item.lotCode
+          item.type === 'DECREASE' && entities.get(item.productId)?.trackExpiry && !item.lotCode
       );
     if (missingLots.length > 0) {
       missingLots.forEach(({ index }) =>
@@ -256,7 +248,6 @@ export default function StockAdjustmentsPage() {
 
   const rows = listQuery.data?.data || [];
   const pagination = listQuery.data?.pagination;
-  const options = optionsQuery.data || { warehouses: [], products: [] };
 
   return (
     <div className="space-y-4">
@@ -304,6 +295,15 @@ export default function StockAdjustmentsPage() {
         </Select>
       </div>
 
+      {actionError && (
+        <div
+          role="alert"
+          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+        >
+          {actionError}
+        </div>
+      )}
+
       <div className="rounded-md border">
         <Table>
           <TableHeader>
@@ -324,7 +324,14 @@ export default function StockAdjustmentsPage() {
                 </TableCell>
               </TableRow>
             )}
-            {!listQuery.isLoading && rows.length === 0 && (
+            {listQuery.isError && (
+              <TableRow>
+                <TableCell colSpan={6} className="py-8 text-center text-destructive">
+                  {getErrorMessage(listQuery.error)}
+                </TableCell>
+              </TableRow>
+            )}
+            {listQuery.isSuccess && rows.length === 0 && (
               <TableRow>
                 <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
                   Chưa có phiếu điều chỉnh
@@ -351,22 +358,22 @@ export default function StockAdjustmentsPage() {
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-1">
                     {draftActions('stock-adjustment', row).canEdit && (
-                      <Button variant="ghost" size="icon" onClick={() => openEdit(row)}>
+                      <Button variant="ghost" size="icon" title="Sửa" aria-label="Sửa" onClick={() => openEdit(row)}>
                         <Pencil className="h-4 w-4" />
                       </Button>
                     )}
                     {draftActions('stock-adjustment', row).canConfirm && (
                       <>
-                        <Button variant="ghost" size="icon" onClick={() => setConfirmTarget(row)}>
+                        <Button variant="ghost" size="icon" title="Xác nhận" aria-label="Xác nhận" onClick={() => setConfirmTarget(row)}>
                           <CheckCircle2 className="h-4 w-4 text-green-600" />
                         </Button>
-                        <Button variant="ghost" size="icon" onClick={() => setCancelTarget(row)}>
+                        <Button variant="ghost" size="icon" title="Hủy phiếu" aria-label="Hủy phiếu" onClick={() => setCancelTarget(row)}>
                           <XCircle className="h-4 w-4 text-amber-600" />
                         </Button>
                       </>
                     )}
                     {draftActions('stock-adjustment', row).canDelete && (
-                      <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(row)}>
+                      <Button variant="ghost" size="icon" title="Xóa" aria-label="Xóa" onClick={() => setDeleteTarget(row)}>
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>
                     )}
@@ -391,27 +398,21 @@ export default function StockAdjustmentsPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label>Kho *</Label>
-                <Select
-                  value={warehouseId || undefined}
-                  onValueChange={(v) => {
-                    setValue('warehouseId', v, { shouldValidate: true });
+                <EntitySelect
+                  kind="warehouses"
+                  api={warehouseApi}
+                  ariaLabel="Kho"
+                  placeholder="Chọn kho"
+                  selected={entities.get(warehouseId)}
+                  onSelect={(warehouse) => {
+                    entities.remember(warehouse);
+                    setValue('warehouseId', warehouse.id, { shouldValidate: true });
                     // Lô thuộc về kho cũ, phải chọn lại
                     watch('items').forEach((item, index) => {
                       if (item.type === 'DECREASE') setValue(`items.${index}.lotCode`, '');
                     });
                   }}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Chọn kho" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {options.warehouses.map((wh) => (
-                      <SelectItem key={wh.id} value={wh.id}>
-                        {wh.code} – {wh.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                />
                 {errors.warehouseId && <p className="text-sm text-destructive">{errors.warehouseId.message}</p>}
               </div>
 
@@ -441,7 +442,7 @@ export default function StockAdjustmentsPage() {
                 {fields.map((field, index) => {
                   const selectedProductId = watchedItems?.[index]?.productId;
                   const itemType = watchedItems?.[index]?.type;
-                  const selectedProduct = productMap.get(selectedProductId);
+                  const selectedProduct = entities.get(selectedProductId);
                   const trackExpiry = Boolean(selectedProduct?.trackExpiry);
                   const needLot = trackExpiry && itemType === 'INCREASE';
                   const pickLot = trackExpiry && itemType === 'DECREASE';
@@ -449,30 +450,22 @@ export default function StockAdjustmentsPage() {
                   return (
                     <div key={field.id} className="grid gap-2 rounded-md border p-3 sm:grid-cols-12">
                       <div className={needLot || pickLot ? 'sm:col-span-3' : 'sm:col-span-5'}>
-                        <Select
-                          value={selectedProductId || undefined}
-                          onValueChange={(v) => {
-                            setValue(`items.${index}.productId`, v, { shouldValidate: true });
-                            const product = productMap.get(v);
-                            const type = watch(`items.${index}.type`);
-                            if (!product?.trackExpiry || type !== 'INCREASE') {
-                              setValue(`items.${index}.lotCode`, '');
-                              setValue(`items.${index}.expiryDate`, '');
-                            }
-                          }}
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Sản phẩm" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {options.products.map((p) => (
-                              <SelectItem key={p.id} value={p.id}>
-                                {p.code} – {p.name}
-                                {p.trackExpiry ? ' (HSD)' : ''}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <EntitySelect
+                        kind="products"
+                        api={productApi}
+                        ariaLabel={`Sản phẩm dòng ${index + 1}`}
+                        placeholder="Sản phẩm"
+                        renderLabel={productLabel}
+                        selected={entities.get(selectedProductId)}
+                        onSelect={(product) => {
+                          entities.remember(product);
+                          setValue(`items.${index}.productId`, product.id, { shouldValidate: true });
+                          if (!product.trackExpiry || watch(`items.${index}.type`) !== 'INCREASE') {
+                            setValue(`items.${index}.lotCode`, '');
+                            setValue(`items.${index}.expiryDate`, '');
+                          }
+                        }}
+                      />
                         {errors.items?.[index]?.productId && (
                           <p className="text-sm text-destructive">{errors.items[index].productId.message}</p>
                         )}
@@ -519,7 +512,10 @@ export default function StockAdjustmentsPage() {
                         </>
                       )}
                       <div className="sm:col-span-2">
-                        <Input type="number" step="0.001" placeholder="SL" {...register(`items.${index}.quantity`)} />
+                        <Input type="number" step="0.001" min="0" placeholder="SL" {...register(`items.${index}.quantity`)} />
+                        {errors.items?.[index]?.quantity && (
+                          <p className="text-sm text-destructive">{errors.items[index].quantity.message}</p>
+                        )}
                       </div>
                       {!needLot && !pickLot && (
                         <div className="sm:col-span-2">
@@ -547,7 +543,7 @@ export default function StockAdjustmentsPage() {
                 })}
               </div>
               <p className="text-xs text-muted-foreground">
-                SP có HSD: giảm tồn phải chọn lô (kể cả lô đã hết hạn để hủy hàng), tăng tồn phải nhập mã lô và HSD.
+                SP có HSD: giảm tồn phải chọn lô (kể cả lô đã hết hạn để hủy hàng), tăng tồn phải nhập mã lô và HSD. Chỉ cần sửa HSD của lô đã có: chọn Tăng, số lượng 0.
               </p>
             </div>
 
@@ -634,7 +630,7 @@ export default function StockAdjustmentsPage() {
         title="Xác nhận phiếu điều chỉnh"
         description={`Xác nhận ${confirmTarget?.code}? Tồn kho sẽ được tăng/giảm theo các dòng hàng.`}
         confirmLabel="Xác nhận"
-        loading={confirmMutation.isPending}
+        mutation={confirmMutation}
         onConfirm={() => confirmMutation.mutate(confirmTarget.id)}
       />
 
@@ -644,7 +640,7 @@ export default function StockAdjustmentsPage() {
         title="Hủy phiếu điều chỉnh"
         description={`Hủy phiếu nháp ${cancelTarget?.code}?`}
         confirmLabel="Hủy phiếu"
-        loading={cancelMutation.isPending}
+        mutation={cancelMutation}
         onConfirm={() => cancelMutation.mutate(cancelTarget.id)}
       />
 
@@ -654,7 +650,7 @@ export default function StockAdjustmentsPage() {
         title="Xóa phiếu điều chỉnh"
         description={`Xóa vĩnh viễn phiếu nháp ${deleteTarget?.code}?`}
         confirmLabel="Xóa"
-        loading={deleteMutation.isPending}
+        mutation={deleteMutation}
         onConfirm={() => deleteMutation.mutate(deleteTarget.id)}
       />
     </div>

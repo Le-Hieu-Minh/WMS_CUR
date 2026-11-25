@@ -20,7 +20,7 @@ export function DialogOverlay({ className, ...props }) {
   );
 }
 
-export function DialogContent({ className, children, ...props }) {
+export function DialogContent({ className, children, onEscapeKeyDown, ...props }) {
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -29,6 +29,11 @@ export function DialogContent({ className, children, ...props }) {
           'fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 sm:rounded-lg',
           className
         )}
+        onEscapeKeyDown={(event) => {
+          // Escape trong ô tìm kiếm chỉ đóng danh sách, không đóng cả form
+          if (document.activeElement?.hasAttribute('data-entity-search')) event.preventDefault();
+          onEscapeKeyDown?.(event);
+        }}
         {...props}
       >
         {children}

@@ -115,6 +115,18 @@ async function validateItems(warehouseId, items) {
       : DEFAULT_LOT_CODE;
     let expiryDate = null;
 
+    if (item.quantity === 0) {
+      const canFixExpiry = product?.trackExpiry && item.type === 'INCREASE';
+      const lot =
+        canFixExpiry && (await inventoryRepository.findLotByKey(warehouseId, item.productId, lotCode));
+      if (!lot) {
+        throw new ApiError(
+          HttpStatus.BAD_REQUEST,
+          `Sản phẩm ${product?.code}: số lượng phải lớn hơn 0 (chỉ được nhập 0 khi tăng vào lô đã có để sửa HSD)`
+        );
+      }
+    }
+
     if (product?.trackExpiry && item.type === 'INCREASE') {
       if (!item.lotCode || lotCode === DEFAULT_LOT_CODE) {
         throw new ApiError(HttpStatus.BAD_REQUEST, `Sản phẩm ${product.code} yêu cầu mã lô khi tăng tồn`);

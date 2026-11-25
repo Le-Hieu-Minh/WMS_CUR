@@ -1283,6 +1283,50 @@ describeIntegration('P0 API (integration)', () => {
       expect([ymd(lot.expiryDate), Number(lot.quantity)]).toEqual(['2035-09-09', 6]);
     });
 
+    it('corrects only the expiry date with a zero-quantity INCREASE', async () => {
+      const other = await createProduct('PRD-ZERO');
+      await receive([{ productId: other.id, lotCode: 'L1', expiryDate: '2035-01-01', quantity: 5 }]);
+      const line = { productId: other.id, lotCode: 'L1', expiryDate: '2035-08-08', type: 'INCREASE', quantity: 0 };
+      expect((await adjust(line)).status).toBe(200);
+
+      const [lot] = await findLots(other.id);
+      expect([ymd(lot.expiryDate), Number(lot.quantity)]).toEqual(['2035-08-08', 5]);
+    });
+
+    it('rejects zero quantity anywhere else', async () => {
+      const plain = await createProduct('PRD-ZERO-PLAIN', { trackExpiry: false });
+      const post = (item) =>
+        authPost(managerToken, '/stock-adjustments', {
+          warehouseId: integrationEnv.fixtures.warehouse.id,
+          adjustDate: '2026-02-01',
+          reason: 'Số lượng 0',
+          items: [{ quantity: 0, ...item }],
+        });
+      const lotLine = { productId: product.id, expiryDate: '2035-01-01' };
+      expect((await post({ ...lotLine, lotCode: 'HAVE', type: 'DECREASE' })).status).toBe(400);
+      expect((await post({ ...lotLine, lotCode: 'CHUA-CO', type: 'INCREASE' })).status).toBe(400);
+      expect((await post({ productId: plain.id, type: 'INCREASE' })).status).toBe(400);
+      expect((await post({ ...lotLine, lotCode: 'HAVE', type: 'INCREASE', quantity: -1 })).status).toBe(400);
+    });
+
+    it('requires an expiry date when a stock take adds a new lot', async () => {
+      const take = (item) =>
+        authPost(managerToken, '/stock-takes', {
+          warehouseId: integrationEnv.fixtures.warehouse.id,
+          takeDate: '2026-02-02',
+          items: [{ productId: product.id, countedQty: 1, ...item }],
+        });
+      expect((await take({ lotCode: 'NO-DATE' })).status).toBe(400);
+      expect((await take({ lotCode: 'NO-DATE', expiryDate: '2035-01-01' })).status).toBe(201);
+      expect((await take({ lotCode: 'HAVE' })).status).toBe(201);
+    });
+
+    it('returns expiry tracking of stock take products, needed by the edit form', async () => {
+      const list = await authGet(managerToken, '/stock-takes?limit=1');
+      const detail = await authGet(managerToken, `/stock-takes/${list.body.data[0].id}`);
+      expect(detail.body.data.items[0].product.trackExpiry).toBe(true);
+    });
+
     it('rejects invalid expiry dates on every document', async () => {
       const { warehouse } = integrationEnv.fixtures;
       const line = { productId: product.id, lotCode: 'BAD', expiryDate: '2035-02-30' };

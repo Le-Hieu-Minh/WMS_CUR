@@ -7,7 +7,9 @@ import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { usePermissions } from '@/hooks/usePermissions';
+import { EntitySelect } from '@/components/shared/EntitySelect';
 import { warehouseApi } from '@/features/master-data/api/masterDataApi';
+import { formatReportCell } from '@/features/reports/lib/formatReportCell';
 import { reportApi } from '@/features/reports/api/reportApi';
 
 const REPORT_TYPES = [
@@ -31,19 +33,12 @@ function downloadBlob(blob, filename) {
 export default function ReportsPage() {
   const { hasPermission } = usePermissions();
   const [type, setType] = useState('inventory');
-  const [warehouseId, setWarehouseId] = useState('');
+  const [warehouse, setWarehouse] = useState(null);
+  const warehouseId = warehouse?.id;
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [exporting, setExporting] = useState('');
   const [exportError, setExportError] = useState('');
-
-  const warehousesQuery = useQuery({
-    queryKey: ['reports', 'warehouses'],
-    queryFn: async () => {
-      const { data } = await warehouseApi.list({ limit: 100, status: 'ACTIVE' });
-      return data.data || [];
-    },
-  });
 
   const params = {
     warehouseId: warehouseId || undefined,
@@ -79,7 +74,6 @@ export default function ReportsPage() {
   const report = reportQuery.data;
   const rows = report?.rows || [];
   const headers = rows.length ? Object.keys(rows[0]) : [];
-  const warehouses = warehousesQuery.data || [];
 
   return (
     <div className="space-y-4">
@@ -124,19 +118,15 @@ export default function ReportsPage() {
         </div>
         <div className="space-y-2">
           <Label>Kho</Label>
-          <Select value={warehouseId || 'ALL'} onValueChange={(v) => setWarehouseId(v === 'ALL' ? '' : v)}>
-            <SelectTrigger>
-              <SelectValue placeholder="Tất cả kho" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">Tất cả kho</SelectItem>
-              {warehouses.map((wh) => (
-                <SelectItem key={wh.id} value={wh.id}>
-                  {wh.code} – {wh.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <EntitySelect
+          kind="warehouses"
+          api={warehouseApi}
+          ariaLabel="Kho"
+          placeholder="Tất cả kho"
+          clearLabel="Tất cả kho"
+          selected={warehouse}
+          onSelect={setWarehouse}
+        />
         </div>
         <div className="space-y-2">
           <Label>Từ ngày</Label>
@@ -189,9 +179,7 @@ export default function ReportsPage() {
               <TableRow key={index}>
                 {headers.map((h) => (
                   <TableCell key={h} className="whitespace-nowrap">
-                    {row[h] instanceof Date || (typeof row[h] === 'string' && row[h].includes('T'))
-                      ? String(row[h]).slice(0, 10)
-                      : String(row[h] ?? '')}
+                    {formatReportCell(row[h])}
                   </TableCell>
                 ))}
               </TableRow>
