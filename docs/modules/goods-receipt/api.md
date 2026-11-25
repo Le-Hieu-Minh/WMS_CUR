@@ -140,6 +140,9 @@ Service validation bổ sung: kho/NCC/SP tồn tại và ACTIVE, không trùng p
 | 400 | Kho không tồn tại hoặc đã ngừng hoạt động |
 | 404 | Không tìm thấy phiếu nhập |
 | 409 | Chỉ thao tác được trên phiếu ở trạng thái Nháp |
+| 409 | Lô đã có HSD khác |
+| 400 | Ngày hết hạn không hợp lệ |
+| 503 | Hệ thống bận hoặc phiếu quá nhiều dòng; không có thay đổi nào được lưu |
 
 ## Examples
 

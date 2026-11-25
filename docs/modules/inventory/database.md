@@ -82,7 +82,8 @@ model Inventory {
 | previewFefoAllocation | dry-run decreaseLotFefo |
 | countExpiringLots | KPI sắp hết hạn / hết hạn (dashboard) |
 | increaseStock / decreaseStock / setStock | wrapper → lot methods + trả aggregate row |
-| findByWarehouseAndProduct | lookup aggregate |
+| getSystemQty | tồn của một lô (chưa có lô = 0) |
+| hasStock | SP còn tồn ở lô nào không |
 
 ### ERD
 

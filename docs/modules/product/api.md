@@ -132,6 +132,7 @@ authenticate + authorize per route. Không public endpoint.
 | 403 | Forbidden |
 | 404 | Không tìm thấy sản phẩm |
 | 409 | Mã sản phẩm đã tồn tại |
+| 409 | Bật/tắt `trackExpiry` khi sản phẩm còn tồn kho |
 
 ## Examples
 

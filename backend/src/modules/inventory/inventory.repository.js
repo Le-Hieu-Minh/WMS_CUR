@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../config/database.js';
 import {
   DEFAULT_LOT_CODE,
@@ -71,23 +72,18 @@ export const inventoryRepository = {
     }
   },
 
-  /**
-   * Số lượng "hệ thống" của một lô, dùng cho snapshot kiểm kê và đối chiếu khi xác nhận.
-   * Giữ nguyên quy tắc cũ: chưa có lô thì lấy tồn tổng (dữ liệu trước khi có bảng lô).
-   */
+  /** Số lượng "hệ thống" của một lô, dùng cho snapshot kiểm kê và đối chiếu khi xác nhận. */
   async getSystemQty(warehouseId, productId, lotCode, tx = prisma) {
     const lot = await this.findLotByKey(warehouseId, productId, lotCode, tx);
-    if (lot) return Number(lot.quantity);
-    const inventory = await this.findByWarehouseAndProduct(warehouseId, productId, tx);
-    return inventory ? Number(inventory.quantity) : 0;
+    return lot ? Number(lot.quantity) : 0;
   },
 
-  findByWarehouseAndProduct(warehouseId, productId, tx = prisma) {
-    return tx.inventory.findUnique({
-      where: {
-        warehouseId_productId: { warehouseId, productId },
-      },
+  async hasStock(productId, tx = prisma) {
+    const lot = await tx.inventoryLot.findFirst({
+      where: { productId, quantity: { gt: 0 } },
+      select: { id: true },
     });
+    return lot !== null;
   },
 
   findMany({ where, skip, take, orderBy }) {
@@ -217,35 +213,33 @@ export const inventoryRepository = {
       await lockProductStock(warehouseId, productId, tx);
     }
     const lots = await this.findLotsForProduct(warehouseId, productId, tx);
-    let remaining = Number(quantity);
+    // Tính bằng Decimal: số thực làm 0.8 - 0.7 - 0.1 khác 0 và báo thiếu tồn sai
+    let remaining = new Prisma.Decimal(quantity);
+    let total = new Prisma.Decimal(0);
     const allocations = [];
-    let available = 0;
 
     for (const lot of lots) {
-      const lotQty = Number(lot.quantity);
-      if (lotQty <= 0) continue;
-
       if (blockExpired && isLotExpired(lot.expiryDate)) {
         continue;
       }
 
-      available += lotQty;
+      total = total.plus(lot.quantity);
 
-      if (remaining <= 0) continue;
+      if (remaining.lte(0)) continue;
 
-      const take = Math.min(lotQty, remaining);
-      if (take <= 0) continue;
-
+      const take = Prisma.Decimal.min(lot.quantity, remaining);
       allocations.push({
         inventoryLotId: lot.id,
         lotCode: lot.lotCode,
         expiryDate: lot.expiryDate,
-        quantity: take,
+        quantity: take.toNumber(),
       });
-      remaining -= take;
+      remaining = remaining.minus(take);
     }
 
-    if (remaining > 0) {
+    const available = total.toNumber();
+
+    if (remaining.gt(0)) {
       return { ok: false, available, allocations: [] };
     }
 

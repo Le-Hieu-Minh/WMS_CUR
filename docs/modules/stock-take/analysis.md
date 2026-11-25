@@ -37,7 +37,7 @@ flowchart TD
 | BR-ST-02 | Mỗi SP một dòng duy nhất | Service + DB unique |
 | BR-ST-03 | SP ngừng hoạt động không confirm | Loop items trước setLotQuantity |
 | BR-ST-04 | Tồn mới = counted_qty (không cộng variance) | `setLotQuantity()` theo productId + lotCode |
-| BR-ST-05 | SP chưa có tồn → system_qty = 0 | `buildItemsWithSnapshot` |
+| BR-ST-05 | Lô chưa có trong kho → system_qty = 0 (kể cả khi SP có lô khác) | `buildItemsWithSnapshot` |
 
 ## Technical Design
 

@@ -1,6 +1,7 @@
 import { ApiError, HttpStatus } from '../../utils/apiError.js';
 import { buildPagination, parsePagination } from '../../utils/pagination.js';
 import { deleteFile, extractKeyFromPublicUrl } from '../../services/upload.service.js';
+import { inventoryRepository } from '../inventory/inventory.repository.js';
 import { productRepository } from './product.repository.js';
 
 function normalizeCode(code) {
@@ -107,6 +108,14 @@ export const productService = {
       const code = normalizeCode(payload.code);
       await assertCodeUnique(code, id);
       payload.code = code;
+    }
+
+    const changesTracking = payload.trackExpiry !== undefined && payload.trackExpiry !== item.trackExpiry;
+    if (changesTracking && (await inventoryRepository.hasStock(id))) {
+      throw new ApiError(
+        HttpStatus.CONFLICT,
+        'Không thể bật/tắt quản lý HSD khi sản phẩm còn tồn kho'
+      );
     }
 
     if (payload.imageUrl !== undefined) {

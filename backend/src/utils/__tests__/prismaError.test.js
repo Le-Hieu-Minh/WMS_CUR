@@ -30,6 +30,26 @@ describe('mapPrismaError', () => {
     });
   });
 
+  it('maps a stock CHECK violation to conflict', () => {
+    const error = new Prisma.PrismaClientUnknownRequestError(
+      'PostgresError { code: "23514", message: "violates check constraint \\"inventory_lots_quantity_non_negative\\"" }',
+      { clientVersion: '6.5.0' }
+    );
+    expect(mapPrismaError(error)).toMatchObject({ statusCode: 409 });
+  });
+
+  it('leaves other unknown database errors unmapped', () => {
+    const error = new Prisma.PrismaClientUnknownRequestError('code: "42601" syntax error', { clientVersion: '6.5.0' });
+    expect(mapPrismaError(error)).toBeNull();
+  });
+
+  it.each([
+    ['P2028', 503],
+    ['P2034', 409],
+  ])('maps %s to %i so the user can retry', (code, statusCode) => {
+    expect(mapPrismaError(makePrismaError(code))).toMatchObject({ statusCode });
+  });
+
   it('maps P2025 to not found', () => {
     const mapped = mapPrismaError(makePrismaError('P2025'));
     expect(mapped).toEqual({

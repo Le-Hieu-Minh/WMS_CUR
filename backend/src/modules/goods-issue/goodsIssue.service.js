@@ -1,6 +1,7 @@
 import { prisma } from '../../config/database.js';
 import { ApiError, HttpStatus } from '../../utils/apiError.js';
 import { buildPagination, parsePagination } from '../../utils/pagination.js';
+import { runDocumentTransaction } from '../../utils/transaction.js';
 import { toDateOnly } from '../../utils/dateOnly.js';
 import { nextDocumentCode } from '../../utils/documentCode.js';
 import { assertCanEditDraft, deleteDraft, lockDraft, transitionDraft } from '../../utils/draftGuard.js';
@@ -248,7 +249,7 @@ export const goodsIssueService = {
 
     const items = await validateReferences(payload);
 
-    const issue = await prisma.$transaction(async (tx) => {
+    const issue = await runDocumentTransaction(async (tx) => {
       await lockDraft(tx.goodsIssue, id, 'Không tìm thấy phiếu xuất');
       return goodsIssueRepository.updateDraft(
         id,
@@ -267,7 +268,7 @@ export const goodsIssueService = {
   },
 
   async confirm(id, userId, meta = {}) {
-    const confirmed = await prisma.$transaction(async (tx) => {
+    const confirmed = await runDocumentTransaction(async (tx) => {
       await lockDraft(tx.goodsIssue, id, 'Không tìm thấy phiếu xuất');
       const issue = await goodsIssueRepository.findById(id, tx);
       await inventoryRepository.lockStock(

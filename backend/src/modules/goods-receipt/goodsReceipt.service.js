@@ -1,6 +1,7 @@
 import { prisma } from '../../config/database.js';
 import { ApiError, HttpStatus } from '../../utils/apiError.js';
 import { buildPagination, parsePagination } from '../../utils/pagination.js';
+import { runDocumentTransaction } from '../../utils/transaction.js';
 import { toDateOnly } from '../../utils/dateOnly.js';
 import { nextDocumentCode } from '../../utils/documentCode.js';
 import { assertCanEditDraft, deleteDraft, lockDraft, transitionDraft } from '../../utils/draftGuard.js';
@@ -10,7 +11,7 @@ import {
   inventoryRepository,
   normalizeLotCode,
 } from '../inventory/inventory.repository.js';
-import { itemLotKey, parseExpiryDate } from '../inventory/inventoryLot.utils.js';
+import { itemLotKey, parseExpiryInput } from '../inventory/inventoryLot.utils.js';
 import { telegramService } from '../telegram/telegram.service.js';
 import { goodsReceiptRepository } from './goodsReceipt.repository.js';
 
@@ -89,7 +90,7 @@ function normalizeItems(items, productsById, receiptDate) {
   return items.map((item) => {
     const product = productsById.get(item.productId);
     const lotCode = normalizeLotCode(item.lotCode);
-    const expiryDate = parseExpiryDate(item.expiryDate);
+    const expiryDate = parseExpiryInput(item.expiryDate);
 
     if (product?.trackExpiry) {
       if (!item.lotCode || lotCode === DEFAULT_LOT_CODE) {
@@ -121,6 +122,26 @@ function normalizeItems(items, productsById, receiptDate) {
       note: item.note || null,
     };
   });
+}
+
+const formatYmd = (date) => date.toISOString().slice(0, 10);
+
+/**
+ * Một lô chỉ có một HSD: nhập thêm vào lô đã có mà khác HSD thì chặn, vì ghi đè sẽ đổi HSD
+ * của cả hàng cũ trong lô. Muốn sửa HSD nhập sai thì dùng phiếu điều chỉnh tăng.
+ */
+async function assertLotExpiryMatches(warehouseId, items, tx = prisma) {
+  for (const item of items) {
+    if (!item.expiryDate) continue;
+
+    const lot = await inventoryRepository.findLotByKey(warehouseId, item.productId, item.lotCode, tx);
+    if (lot?.expiryDate && lot.expiryDate.getTime() !== item.expiryDate.getTime()) {
+      throw new ApiError(
+        HttpStatus.CONFLICT,
+        `Lô ${item.lotCode} đã có HSD ${formatYmd(lot.expiryDate)}, khác HSD ${formatYmd(item.expiryDate)} trên phiếu. Hãy dùng mã lô khác, hoặc sửa HSD của lô bằng phiếu điều chỉnh tăng`
+      );
+    }
+  }
 }
 
 function generateCode() {
@@ -163,7 +184,9 @@ async function validateReferences(payload) {
   }
 
   const productsById = new Map(products.map((product) => [product.id, product]));
-  return normalizeItems(payload.items, productsById, payload.receiptDate);
+  const items = normalizeItems(payload.items, productsById, payload.receiptDate);
+  await assertLotExpiryMatches(payload.warehouseId, items);
+  return items;
 }
 
 export const goodsReceiptService = {
@@ -222,7 +245,7 @@ export const goodsReceiptService = {
 
     const items = await validateReferences(payload);
 
-    const receipt = await prisma.$transaction(async (tx) => {
+    const receipt = await runDocumentTransaction(async (tx) => {
       await lockDraft(tx.goodsReceipt, id, 'Không tìm thấy phiếu nhập');
       return goodsReceiptRepository.updateDraft(
         id,
@@ -241,7 +264,7 @@ export const goodsReceiptService = {
   },
 
   async confirm(id, userId, meta = {}) {
-    const confirmed = await prisma.$transaction(async (tx) => {
+    const confirmed = await runDocumentTransaction(async (tx) => {
       await lockDraft(tx.goodsReceipt, id, 'Không tìm thấy phiếu nhập');
       const receipt = await goodsReceiptRepository.findById(id, tx);
       await inventoryRepository.lockStock(
@@ -249,10 +272,19 @@ export const goodsReceiptService = {
         receipt.items.map((item) => item.productId),
         tx
       );
+      await assertLotExpiryMatches(receipt.warehouseId, receipt.items, tx);
 
       for (const item of receipt.items) {
         if (item.product.status !== 'ACTIVE') {
           throw new ApiError(HttpStatus.BAD_REQUEST, `Sản phẩm ${item.product.code} đã ngừng hoạt động`);
+        }
+
+        // Nháp lập trước khi sản phẩm bật quản lý HSD
+        if (item.product.trackExpiry && !item.expiryDate) {
+          throw new ApiError(
+            HttpStatus.CONFLICT,
+            `Sản phẩm ${item.product.code} đã bật quản lý HSD. Hãy sửa phiếu, bổ sung mã lô và ngày hết hạn`
+          );
         }
 
         await inventoryRepository.increaseLot(

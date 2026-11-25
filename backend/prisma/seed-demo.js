@@ -2,7 +2,7 @@ import { PrismaClient } from '@prisma/client';
 import { env } from '../src/config/env.js';
 import { inventoryRepository } from '../src/modules/inventory/inventory.repository.js';
 import { ensureUser, runSeedBase } from './seedBase.js';
-import { createIfMissing, dateFromNow, syncLegacyLots } from './seedDemoHelpers.js';
+import { createIfMissing, dateFromNow } from './seedDemoHelpers.js';
 
 // Dữ liệu mẫu cho dev/demo. Chỉ thêm bản ghi còn thiếu, không ghi đè.
 const prisma = new PrismaClient();
@@ -189,7 +189,6 @@ async function main() {
   });
 
   const master = await seedMasterData();
-  await syncLegacyLots(prisma);
   await seedOperational({ manager: manager.user, staff: staff.user }, master);
 
   if (admin.created) console.log(`Đã tạo Admin ${admin.user.email}`);

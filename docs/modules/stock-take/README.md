@@ -42,7 +42,7 @@ stateDiagram-v2
 | ID | Quy tắc |
 |----|---------|
 | BR-ST-01 | Chỉ phiếu `DRAFT` được sửa, xóa, hủy, xác nhận |
-| BR-ST-02 | `system_qty` chụp từ `inventories` khi create/update; không gửi từ client |
+| BR-ST-02 | `system_qty` chụp từ tồn của đúng lô (`inventory_lots`, lô chưa có = 0) khi create/update; không gửi từ client |
 | BR-ST-03 | `variance = counted_qty - system_qty` (tính khi trả API) |
 | BR-ST-04 | Confirm gọi `setLotQuantity` theo `productId` + `lotCode` |
 | BR-ST-05 | Không trùng `productId` + `lotCode` trong cùng phiếu |

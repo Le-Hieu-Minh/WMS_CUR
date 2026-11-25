@@ -57,9 +57,11 @@ stateDiagram-v2
 | BR-GR04 | **Confirm** mới cộng tồn (`inventories`) trong transaction |
 | BR-GR05 | Không hỗ trợ hủy phiếu `CONFIRMED` (MVP) |
 | BR-GR06 | `supplierId` optional; kho và SP phải `ACTIVE` |
-| BR-GR07 | Không trùng `productId` trong cùng phiếu |
+| BR-GR07 | Không trùng `productId` + `lotCode` trong cùng phiếu |
 | BR-GR08 | `quantity > 0`; `unitCost >= 0` |
 | BR-GR09 | Confirm ghi audit log `GOODS_RECEIPT_CONFIRM` |
+| BR-GR10 | Nhập vào lô đã có mà khác HSD → 409 (kiểm tra khi lưu nháp và khi confirm). Sửa HSD của lô bằng phiếu điều chỉnh tăng |
+| BR-GR11 | Nháp lập trước khi SP bật quản lý HSD → 409 khi confirm, phải bổ sung lô + HSD |
 
 ## Technical Design
 

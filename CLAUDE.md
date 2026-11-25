@@ -63,9 +63,11 @@ Documents: `:update` edits drafts, `:confirm` is required to confirm or cancel. 
 - Products with `trackExpiry` require a lot code and expiry date on inbound lines; all others use lot `DEFAULT`. Issues consume lots first-expired-first-out and skip expired lots. DECREASE adjustments on `trackExpiry` products take the chosen lot, expired or not (that is how expired goods are written off); other products use FEFO.
 - The four documents (goods-receipt GR, goods-issue GI, stock-take ST, stock-adjustment SA) share one lifecycle: DRAFT → CONFIRMED or CANCELLED. Only confirm changes stock; confirmed documents cannot be edited or reversed. Keep changes consistent across all four services and pages, which are near-duplicates.
 - The confirm pattern is: `lockDraft` (row lock; 409 if not draft) → re-read the document in the tx → `inventoryRepository.lockStock` (advisory locks in sorted product order, to avoid deadlocks) → mutate → set status. Audit logging and Telegram notifications run after commit and are best-effort.
+- Document transactions use `runDocumentTransaction` (30s timeout; confirm costs about 7-8 queries per line), not `prisma.$transaction` directly. Compute allocations with `Prisma.Decimal`, not JS floats.
+- A lot has one expiry date: receipts with a different date for an existing lot get 409; an INCREASE adjustment is the only way to change it. `trackExpiry` cannot be toggled while the product has stock.
 - Stock takes snapshot `systemQty` on save and refuse to confirm (409) if stock has changed since.
 - Document codes (`GR-YYYYMMDD-0001`) come from `nextDocumentCode` (atomic counter in `document_sequences`), not from counting rows.
-- CHECK constraints enforcing non-negative stock exist only in the SQL migration, not in `schema.prisma`.
+- CHECK constraints enforcing non-negative stock exist only in the SQL migration, not in `schema.prisma`; violations surface as `PrismaClientUnknownRequestError` and are mapped to 409 in `prismaError.js`.
 
 ### Dates
 

@@ -1,6 +1,7 @@
 import { prisma } from '../../config/database.js';
 import { ApiError, HttpStatus } from '../../utils/apiError.js';
 import { buildPagination, parsePagination } from '../../utils/pagination.js';
+import { runDocumentTransaction } from '../../utils/transaction.js';
 import { toDateOnly } from '../../utils/dateOnly.js';
 import { nextDocumentCode } from '../../utils/documentCode.js';
 import { assertCanEditDraft, deleteDraft, lockDraft, transitionDraft } from '../../utils/draftGuard.js';
@@ -8,7 +9,7 @@ import {
   inventoryRepository,
   normalizeLotCode,
 } from '../inventory/inventory.repository.js';
-import { DEFAULT_LOT_CODE, itemLotKey, parseExpiryDate } from '../inventory/inventoryLot.utils.js';
+import { DEFAULT_LOT_CODE, itemLotKey, parseExpiryInput } from '../inventory/inventoryLot.utils.js';
 import { auditService } from '../audit-log/audit.service.js';
 import { telegramService } from '../telegram/telegram.service.js';
 import { stockAdjustmentRepository } from './stockAdjustment.repository.js';
@@ -118,7 +119,7 @@ async function validateItems(warehouseId, items) {
       if (!item.lotCode || lotCode === DEFAULT_LOT_CODE) {
         throw new ApiError(HttpStatus.BAD_REQUEST, `Sản phẩm ${product.code} yêu cầu mã lô khi tăng tồn`);
       }
-      expiryDate = parseExpiryDate(item.expiryDate);
+      expiryDate = parseExpiryInput(item.expiryDate);
       if (!expiryDate) {
         throw new ApiError(HttpStatus.BAD_REQUEST, `Sản phẩm ${product.code} yêu cầu ngày hết hạn khi tăng tồn`);
       }
@@ -230,7 +231,7 @@ export const stockAdjustmentService = {
     await assertDraft(existing);
     assertCanEditDraft(existing, user, 'stock-adjustment:confirm');
     const items = await validateItems(payload.warehouseId, payload.items);
-    const doc = await prisma.$transaction(async (tx) => {
+    const doc = await runDocumentTransaction(async (tx) => {
       await lockDraft(tx.stockAdjustment, id, 'Không tìm thấy phiếu điều chỉnh');
       return stockAdjustmentRepository.updateDraft(
         id,
@@ -248,7 +249,7 @@ export const stockAdjustmentService = {
   },
 
   async confirm(id, userId, meta = {}) {
-    const confirmed = await prisma.$transaction(async (tx) => {
+    const confirmed = await runDocumentTransaction(async (tx) => {
       await lockDraft(tx.stockAdjustment, id, 'Không tìm thấy phiếu điều chỉnh');
       const doc = await stockAdjustmentRepository.findById(id, tx);
       await inventoryRepository.lockStock(

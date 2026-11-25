@@ -11,6 +11,7 @@ import {
   publicPut,
 } from '../helpers/httpClient.js';
 import { addDays, todayDateOnly } from '../../utils/dateOnly.js';
+import { mapPrismaError } from '../../utils/prismaError.js';
 
 describeIntegration('P0 API (integration)', () => {
   let adminToken;
@@ -1160,5 +1161,198 @@ describeIntegration('P0 API (integration)', () => {
         expect((await authGet(staffToken, path)).status).toBe(403);
       }
     );
+  });
+
+  describe('Inventory correctness', () => {
+    let product;
+
+    beforeAll(async () => {
+      product = await createProduct('PRD-INV7');
+    });
+
+    async function createProduct(code, overrides = {}) {
+      const res = await authPost(managerToken, '/products', {
+        code,
+        name: `Sản phẩm ${code}`,
+        trackExpiry: true,
+        ...overrides,
+      });
+      expect(res.status).toBe(201);
+      return res.body.data;
+    }
+
+    const draftReceipt = (items) =>
+      authPost(managerToken, '/goods-receipts', receiptPayload({ receiptDate: '2026-01-10', items }));
+    const confirmReceipt = (id) => authPost(managerToken, `/goods-receipts/${id}/confirm`);
+
+    async function receive(items) {
+      const created = await draftReceipt(items);
+      expect(created.status).toBe(201);
+      const res = await confirmReceipt(created.body.data.id);
+      expect(res.status).toBe(200);
+    }
+
+    async function adjust(item) {
+      const created = await authPost(managerToken, '/stock-adjustments', {
+        warehouseId: integrationEnv.fixtures.warehouse.id,
+        adjustDate: '2026-02-01',
+        reason: 'Điều chỉnh kiểm tra',
+        items: [item],
+      });
+      expect(created.status).toBe(201);
+      return authPost(managerToken, `/stock-adjustments/${created.body.data.id}/confirm`);
+    }
+
+    const findLots = (productId) =>
+      integrationEnv.prisma.inventoryLot.findMany({ where: { productId }, orderBy: { lotCode: 'asc' } });
+    const ymd = (date) => date.toISOString().slice(0, 10);
+
+    it('allocates an exact decimal quantity across lots', async () => {
+      const decimal = await createProduct('PRD-DECIMAL');
+      await receive([
+        { productId: decimal.id, lotCode: 'D1', expiryDate: '2035-01-01', quantity: 0.7 },
+        { productId: decimal.id, lotCode: 'D2', expiryDate: '2035-02-01', quantity: 0.1 },
+      ]);
+      const issue = await authPost(
+        managerToken,
+        '/goods-issues',
+        issuePayload({ items: [{ productId: decimal.id, quantity: 0.8, unitPrice: 1 }] })
+      );
+      const preview = await authGet(managerToken, `/goods-issues/${issue.body.data.id}/fefo-preview`);
+      expect(preview.body.data.canConfirm).toBe(true);
+      expect(preview.body.data.items[0].availableQty).toBe(0.8);
+      expect(preview.body.data.items[0].allocations.map((a) => a.quantity)).toEqual([0.7, 0.1]);
+
+      const res = await authPost(managerToken, `/goods-issues/${issue.body.data.id}/confirm`);
+      expect(res.status).toBe(200);
+      expect((await findLots(decimal.id)).map((lot) => Number(lot.quantity))).toEqual([0, 0]);
+    });
+
+    it('snapshots 0 for a lot that does not exist yet, then counts it in', async () => {
+      await receive([{ productId: product.id, lotCode: 'HAVE', expiryDate: '2035-01-01', quantity: 12 }]);
+      const take = await authPost(managerToken, '/stock-takes', {
+        warehouseId: integrationEnv.fixtures.warehouse.id,
+        takeDate: '2026-02-02',
+        items: [{ productId: product.id, lotCode: 'FOUND', expiryDate: '2035-03-01', countedQty: 3 }],
+      });
+      expect(take.body.data.items[0]).toMatchObject({ systemQty: 0, variance: 3 });
+
+      expect((await authPost(managerToken, `/stock-takes/${take.body.data.id}/confirm`)).status).toBe(200);
+      const total = await integrationEnv.prisma.inventory.findFirst({ where: { productId: product.id } });
+      expect(Number(total.quantity)).toBe(15);
+    });
+
+    it('rejects a receipt that reuses a lot code with a different expiry date', async () => {
+      const other = await createProduct('PRD-LOTEXP');
+      const line = { productId: other.id, lotCode: 'L1', quantity: 5 };
+      await receive([{ ...line, expiryDate: '2035-01-01' }]);
+
+      const early = await draftReceipt([{ ...line, expiryDate: '2035-06-01' }]);
+      expect(early.status).toBe(409);
+      expect(early.body.message).toContain('L1');
+
+      await receive([{ ...line, expiryDate: '2035-01-01' }]);
+      const [lot] = await findLots(other.id);
+      expect([ymd(lot.expiryDate), Number(lot.quantity)]).toEqual(['2035-01-01', 10]);
+    });
+
+    it('checks the lot expiry again on confirm, when two drafts disagree', async () => {
+      const other = await createProduct('PRD-LOTRACE');
+      const line = { productId: other.id, lotCode: 'L1', quantity: 5 };
+      const a = await draftReceipt([{ ...line, expiryDate: '2035-01-01' }]);
+      const b = await draftReceipt([{ ...line, expiryDate: '2035-06-01' }]);
+
+      const results = await Promise.all([confirmReceipt(a.body.data.id), confirmReceipt(b.body.data.id)]);
+      expect(results.map((res) => res.status).sort()).toEqual([200, 409]);
+      const [lot] = await findLots(other.id);
+      expect(Number(lot.quantity)).toBe(5);
+    });
+
+    it('lets an INCREASE adjustment correct the expiry date of a lot', async () => {
+      const other = await createProduct('PRD-LOTFIX');
+      await receive([{ productId: other.id, lotCode: 'L1', expiryDate: '2035-01-01', quantity: 5 }]);
+      const res = await adjust({
+        productId: other.id,
+        lotCode: 'L1',
+        expiryDate: '2035-09-09',
+        type: 'INCREASE',
+        quantity: 1,
+      });
+      expect(res.status).toBe(200);
+      const [lot] = await findLots(other.id);
+      expect([ymd(lot.expiryDate), Number(lot.quantity)]).toEqual(['2035-09-09', 6]);
+    });
+
+    it('rejects invalid expiry dates on every document', async () => {
+      const { warehouse } = integrationEnv.fixtures;
+      const line = { productId: product.id, lotCode: 'BAD', expiryDate: '2035-02-30' };
+      const responses = [
+        await draftReceipt([{ ...line, quantity: 1 }]),
+        await authPost(managerToken, '/stock-takes', {
+          warehouseId: warehouse.id,
+          takeDate: '2026-02-02',
+          items: [{ ...line, countedQty: 1 }],
+        }),
+        await authPost(managerToken, '/stock-adjustments', {
+          warehouseId: warehouse.id,
+          adjustDate: '2026-02-02',
+          reason: 'HSD sai',
+          items: [{ ...line, type: 'INCREASE', quantity: 1 }],
+        }),
+      ];
+      for (const res of responses) {
+        expect(res.status).toBe(400);
+        expect(res.body.message).toContain('Ngày hết hạn không hợp lệ');
+      }
+    });
+
+    it('does not allow changing expiry tracking while the product has stock', async () => {
+      const off = await authPut(managerToken, `/products/${product.id}`, { trackExpiry: false });
+      expect(off.status).toBe(409);
+
+      const same = await authPut(managerToken, `/products/${product.id}`, { trackExpiry: true, name: 'Đổi tên' });
+      expect(same.status).toBe(200);
+
+      const empty = await createProduct('PRD-EMPTY', { trackExpiry: false });
+      const on = await authPut(managerToken, `/products/${empty.id}`, { trackExpiry: true });
+      expect(on.status).toBe(200);
+    });
+
+    it('refuses a receipt drafted before expiry tracking was enabled', async () => {
+      const late = await createProduct('PRD-LATE', { trackExpiry: false });
+      const draft = await draftReceipt([{ productId: late.id, quantity: 5 }]);
+      expect((await authPut(managerToken, `/products/${late.id}`, { trackExpiry: true })).status).toBe(200);
+
+      const res = await confirmReceipt(draft.body.data.id);
+      expect(res.status).toBe(409);
+      expect(await findLots(late.id)).toHaveLength(0);
+    });
+
+    it('maps the non-negative stock constraint to 409', async () => {
+      const [lot] = await findLots(product.id);
+      const error = await integrationEnv.prisma.inventoryLot
+        .update({ where: { id: lot.id }, data: { quantity: -1 } })
+        .catch((e) => e);
+      expect(mapPrismaError(error)).toMatchObject({ statusCode: 409 });
+    });
+
+    it('waits for a busy product longer than the 5s Prisma default', async () => {
+      const { prisma, fixtures } = integrationEnv;
+      const draft = await draftReceipt([
+        { productId: product.id, lotCode: 'HAVE', expiryDate: '2035-01-01', quantity: 1 },
+      ]);
+      const blocker = prisma.$transaction(
+        async (tx) => {
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${fixtures.warehouse.id}), hashtext(${product.id}))`;
+          await new Promise((resolve) => setTimeout(resolve, 6500));
+        },
+        { timeout: 15000 }
+      );
+      await new Promise((resolve) => setTimeout(resolve, 300));
+
+      const res = await confirmReceipt(draft.body.data.id);
+      await blocker;
+      expect(res.status).toBe(200);
+    });
   });
 });

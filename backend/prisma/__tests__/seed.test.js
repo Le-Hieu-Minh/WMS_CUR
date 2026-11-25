@@ -1,6 +1,6 @@
 import { PERMISSIONS, ROLE_DEFINITIONS } from '../../src/constants/permissions.js';
 import { resolveAdminCredentials, seedBase } from '../seedBase.js';
-import { dateFromNow, syncLegacyLots } from '../seedDemoHelpers.js';
+import { dateFromNow } from '../seedDemoHelpers.js';
 
 // Prisma giả trong bộ nhớ, chỉ đủ các thao tác mà seed nền dùng.
 function createFakePrisma() {
@@ -126,26 +126,5 @@ describe('resolveAdminCredentials', () => {
 describe('dateFromNow', () => {
   it('returns a UTC date relative to the given day', () => {
     expect(dateFromNow(10, new Date('2026-11-24T15:00:00Z')).toISOString()).toBe('2026-12-04T00:00:00.000Z');
-  });
-});
-
-describe('syncLegacyLots', () => {
-  it('creates a DEFAULT lot only for stock that has no lot at all', async () => {
-    const created = [];
-
-    await syncLegacyLots({
-      inventory: {
-        findMany: async () => [
-          { warehouseId: 'w', productId: 'legacy', quantity: 5 },
-          { warehouseId: 'w', productId: 'milk', quantity: 150 },
-        ],
-      },
-      inventoryLot: {
-        count: async ({ where }) => (where.productId === 'milk' ? 2 : 0),
-        create: async ({ data }) => created.push(data),
-      },
-    });
-
-    expect(created).toEqual([{ warehouseId: 'w', productId: 'legacy', lotCode: 'DEFAULT', quantity: 5 }]);
   });
 });

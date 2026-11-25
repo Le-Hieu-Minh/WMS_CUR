@@ -93,6 +93,7 @@ Khác Stock Take: adjustment **cộng/trừ** quantity, không set absolute.
 - [x] Validation tests
 - [x] Audit on confirm
 - [x] Integration test DECREASE insufficient stock, theo lô
+- [x] INCREASE vào lô đã có được phép sửa HSD của lô
 
 ## Tài liệu con
 
