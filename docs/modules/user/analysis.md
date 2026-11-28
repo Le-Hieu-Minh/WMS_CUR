@@ -61,6 +61,7 @@ flowchart LR
 | BR-U08 | Unlock reset lock fields | status ACTIVE, attempts=0, lockedUntil=null |
 | BR-U09 | Reset password revoke all | Sau update passwordHash |
 | BR-U10 | Chỉ gán roleId có sẵn | `assertRoleExists` |
+| BR-U12 | Không gán vai trò, không sửa/khóa/reset người dùng có quyền cao hơn mình → 403 | `roleGuard.js`, so quyền hiện tại trong DB |
 | BR-U11 | Không sửa email | MVP — không field email trong update |
 
 ## Technical Design

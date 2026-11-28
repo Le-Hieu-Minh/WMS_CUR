@@ -12,7 +12,9 @@ async function startServer() {
     const server = app.listen(env.PORT, () => {
       logger.info(`Server running on http://localhost:${env.PORT}`);
       logger.info(`API: http://localhost:${env.PORT}${env.API_PREFIX}`);
-      logger.info(`Swagger: http://localhost:${env.PORT}/api-docs`);
+      if (env.NODE_ENV !== 'production') {
+        logger.info(`Swagger: http://localhost:${env.PORT}/api-docs`);
+      }
       startTelegramJobs();
     });
 

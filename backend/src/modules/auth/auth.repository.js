@@ -42,6 +42,30 @@ export const authRepository = {
     });
   },
 
+  /** Thu hồi token cũ và tạo token mới; trả về false nếu token cũ vừa bị request khác dùng trước. */
+  rotateRefreshToken(oldTokenHash, data) {
+    return prisma.$transaction(async (tx) => {
+      const { count } = await tx.refreshToken.updateMany({
+        where: { tokenHash: oldTokenHash, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      if (count === 0) return false;
+      await tx.refreshToken.create({ data });
+      return true;
+    });
+  },
+
+  revokeTokenFamily(familyId) {
+    return prisma.refreshToken.updateMany({
+      where: { familyId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+  },
+
+  deleteExpiredTokens(userId) {
+    return prisma.refreshToken.deleteMany({ where: { userId, expiresAt: { lt: new Date() } } });
+  },
+
   revokeRefreshToken(tokenHash) {
     return prisma.refreshToken.update({
       where: { tokenHash },

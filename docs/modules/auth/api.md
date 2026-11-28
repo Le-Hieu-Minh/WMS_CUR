@@ -48,7 +48,7 @@ Middleware stack: `validate(schema)` → `authenticate` (nếu cần) → contro
 | Method | URL | Auth | Mô tả |
 |--------|-----|------|-------|
 | POST | `/auth/login` | Public | Đăng nhập |
-| POST | `/auth/refresh` | Public | Cấp access token mới |
+| POST | `/auth/refresh` | Public | Cấp access token và refresh token mới |
 | POST | `/auth/logout` | Bearer | Revoke refresh token |
 | GET | `/auth/me` | Bearer | Profile user hiện tại |
 | PUT | `/auth/change-password` | Bearer | Đổi mật khẩu |
@@ -139,7 +139,7 @@ curl -X POST http://localhost:3000/api/v1/auth/login \
 | **URL** | `POST /api/v1/auth/refresh` |
 | **Method** | POST |
 | **Auth** | Public |
-| **Description** | Cấp access token mới từ refresh token hợp lệ |
+| **Description** | Cấp cặp token mới; refresh token vừa dùng hết hiệu lực ngay. Dùng lại token cũ (sau 10 giây) → hủy cả phiên, ghi audit `REFRESH_TOKEN_REUSE`. Client phải lưu `data.refreshToken` mới |
 
 **Body**
 

@@ -1,6 +1,15 @@
+import crypto from 'crypto';
 import { S3Client, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { env } from '../config/env.js';
 import { ApiError, HttpStatus } from '../utils/apiError.js';
+
+const FILE_EXTENSIONS = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'application/pdf': 'pdf',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+};
 
 let s3Client = null;
 
@@ -34,8 +43,8 @@ export async function uploadFile(file, folder = 'uploads') {
     throw new ApiError(HttpStatus.SERVICE_UNAVAILABLE, 'File storage is not configured');
   }
 
-  const safeName = file.originalname.replace(/[^\w.\-()]/g, '_');
-  const key = `${folder}/${Date.now()}-${safeName}`;
+  // Tên ngẫu nhiên: không đoán được và không phụ thuộc tên file do client gửi
+  const key = `${folder}/${crypto.randomUUID()}.${FILE_EXTENSIONS[file.mimetype] || 'bin'}`;
 
   await client.send(
     new PutObjectCommand({

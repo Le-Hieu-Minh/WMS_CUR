@@ -54,7 +54,7 @@ backend/src/modules/auth/
 | Method | Input | Output / Side effects |
 |--------|-------|----------------------|
 | `login` | email, password, meta | tokens + user; reset attempts; audit LOGIN |
-| `refresh` | refreshToken | new accessToken |
+| `refresh` | refreshToken, meta | accessToken + refreshToken mới (xoay vòng) |
 | `logout` | refreshToken, userId, meta | revoke token; audit LOGOUT |
 | `getMe` | userId | mapUserResponse |
 | `changePassword` | userId, passwords, meta | hash new; revoke all; audit CHANGE_PASSWORD |
@@ -80,7 +80,7 @@ backend/src/modules/auth/
 | Variable | Default | Mô tả |
 |----------|---------|-------|
 | JWT_ACCESS_SECRET | required (≥32) | Ký access token |
-| JWT_REFRESH_SECRET | required (≥32) | Ký refresh token |
+| JWT_REFRESH_SECRET | required (≥32) | Ký refresh token. Production từ chối khởi động nếu secret yếu, là chuỗi mẫu hoặc trùng nhau |
 | JWT_ACCESS_EXPIRES_IN | `15m` | TTL access |
 | JWT_REFRESH_EXPIRES_IN | `7d` | TTL refresh |
 

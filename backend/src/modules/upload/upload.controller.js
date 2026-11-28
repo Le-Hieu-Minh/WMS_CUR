@@ -2,9 +2,10 @@ import { ApiError, HttpStatus } from '../../utils/apiError.js';
 import { successResponse } from '../../utils/apiResponse.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
 import { uploadFile } from '../../services/upload.service.js';
+import { matchesDeclaredType } from '../../utils/fileSignature.js';
 
 const ALLOWED_FOLDERS = new Set(['uploads', 'products', 'avatars']);
-const AVATAR_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const IMAGE_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const AVATAR_MAX_SIZE = 2 * 1024 * 1024;
 
 function assertUploadPermission(req, folder) {
@@ -44,13 +45,16 @@ export const uploadController = {
 
     assertUploadPermission(req, folder);
 
-    if (folder === 'avatars') {
-      if (!AVATAR_MIME_TYPES.has(req.file.mimetype)) {
-        throw new ApiError(HttpStatus.BAD_REQUEST, 'Avatar must be JPEG, PNG, or WebP');
-      }
-      if (req.file.size > AVATAR_MAX_SIZE) {
-        throw new ApiError(HttpStatus.BAD_REQUEST, 'Avatar must be smaller than 2MB');
-      }
+    if (folder !== 'uploads' && !IMAGE_MIME_TYPES.has(req.file.mimetype)) {
+      throw new ApiError(HttpStatus.BAD_REQUEST, 'Ảnh phải là JPEG, PNG hoặc WebP');
+    }
+
+    if (!matchesDeclaredType(req.file.buffer, req.file.mimetype)) {
+      throw new ApiError(HttpStatus.BAD_REQUEST, 'Nội dung file không đúng định dạng khai báo');
+    }
+
+    if (folder === 'avatars' && req.file.size > AVATAR_MAX_SIZE) {
+      throw new ApiError(HttpStatus.BAD_REQUEST, 'Ảnh đại diện phải nhỏ hơn 2MB');
     }
 
     const result = await uploadFile(req.file, folder);

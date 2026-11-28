@@ -1,5 +1,6 @@
 import dotenv from 'dotenv';
 import { z } from 'zod';
+import { findSecretProblems } from '../utils/secretPolicy.js';
 
 dotenv.config();
 
@@ -21,7 +22,9 @@ const envSchema = z.object({
   MAX_FILE_SIZE: z.coerce.number().default(5242880),
   ALLOWED_FILE_TYPES: z.string().default('image/jpeg,image/png,image/webp,application/pdf'),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().default(900000),
-  RATE_LIMIT_MAX: z.coerce.number().default(100),
+  RATE_LIMIT_MAX: z.coerce.number().default(1000),
+  // Số lớp proxy phía trước (Nginx, load balancer). 0 = client kết nối thẳng.
+  TRUST_PROXY: z.coerce.number().int().min(0).default(0),
   TELEGRAM_BOT_TOKEN: z.string().optional(),
   TELEGRAM_CHAT_ID: z.string().optional(),
   TELEGRAM_DIGEST_CRON: z.string().default('0 7 * * *'),
@@ -34,6 +37,14 @@ const parsed = envSchema.safeParse(process.env);
 if (!parsed.success) {
   console.error('Invalid environment variables:', parsed.error.flatten().fieldErrors);
   process.exit(1);
+}
+
+if (parsed.data.NODE_ENV === 'production') {
+  const problems = findSecretProblems(parsed.data);
+  if (problems.length > 0) {
+    console.error('Insecure configuration:', problems);
+    process.exit(1);
+  }
 }
 
 export const env = {

@@ -1,7 +1,7 @@
 import { Router } from 'express';
-import rateLimit from 'express-rate-limit';
 import { env } from '../../config/env.js';
 import { authenticate } from '../../middlewares/auth.middleware.js';
+import { createLoginLimiter } from '../../middlewares/rateLimit.middleware.js';
 import { validate } from '../../middlewares/validate.middleware.js';
 import { authController } from './auth.controller.js';
 import {
@@ -17,16 +17,7 @@ const router = Router();
 const loginRateLimiter =
   env.NODE_ENV === 'test'
     ? (_req, _res, next) => next()
-    : rateLimit({
-        windowMs: 15 * 60 * 1000,
-        max: 10,
-        standardHeaders: true,
-        legacyHeaders: false,
-        message: {
-          success: false,
-          message: 'Quá nhiều yêu cầu, thử lại sau',
-        },
-      });
+    : createLoginLimiter({ windowMs: 15 * 60 * 1000, max: 10 });
 
 /**
  * @swagger

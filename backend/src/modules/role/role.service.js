@@ -1,8 +1,9 @@
-import { SYSTEM_ROLE_NAMES } from '../../constants/roles.js';
+import { ADMIN_ROLE_NAME, SYSTEM_ROLE_NAMES } from '../../constants/roles.js';
 import { ApiError, HttpStatus } from '../../utils/apiError.js';
 import { buildPagination, parsePagination } from '../../utils/pagination.js';
 import { auditService } from '../audit-log/audit.service.js';
 import { roleRepository } from './role.repository.js';
+import { assertActorCoversRole, assertActorHasPermissions } from './roleGuard.js';
 
 function mapRole(role) {
   return {
@@ -40,6 +41,7 @@ async function assertPermissionsExist(permissionIds) {
   if (permissions.length !== permissionIds.length) {
     throw new ApiError(HttpStatus.BAD_REQUEST, 'Một hoặc nhiều quyền không tồn tại');
   }
+  return permissions.map((permission) => permission.code);
 }
 
 export const roleService = {
@@ -77,7 +79,8 @@ export const roleService = {
       throw new ApiError(HttpStatus.CONFLICT, 'Tên vai trò đã tồn tại');
     }
 
-    await assertPermissionsExist(payload.permissionIds);
+    const codes = await assertPermissionsExist(payload.permissionIds);
+    await assertActorHasPermissions(actorId, codes);
 
     const role = await roleRepository.create(
       {
@@ -110,6 +113,7 @@ export const roleService = {
     }
 
     const oldData = mapRole(role);
+    await assertActorCoversRole(actorId, id);
 
     const isSystem = SYSTEM_ROLE_NAMES.includes(role.name);
 
@@ -124,7 +128,15 @@ export const roleService = {
     }
 
     if (payload.permissionIds) {
-      await assertPermissionsExist(payload.permissionIds);
+      const codes = await assertPermissionsExist(payload.permissionIds);
+      await assertActorHasPermissions(actorId, codes);
+
+      // Admin mất quyền quản trị là khóa luôn hệ thống
+      const removesFromAdmin =
+        role.name === ADMIN_ROLE_NAME && oldData.permissions.some((p) => !codes.includes(p.code));
+      if (removesFromAdmin) {
+        throw new ApiError(HttpStatus.CONFLICT, 'Không thể gỡ quyền khỏi vai trò Admin');
+      }
     }
 
     const updated = await roleRepository.update(
@@ -167,6 +179,7 @@ export const roleService = {
       throw new ApiError(HttpStatus.CONFLICT, 'Không thể xóa vai trò đang được gán cho người dùng');
     }
 
+    await assertActorCoversRole(actorId, id);
     const oldData = mapRole(role);
 
     await roleRepository.delete(id);

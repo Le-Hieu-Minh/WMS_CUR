@@ -15,7 +15,10 @@ export const authController = {
 
   refresh: asyncHandler(async (req, res) => {
     const { refreshToken } = req.body;
-    const result = await authService.refresh(refreshToken);
+    const result = await authService.refresh(refreshToken, {
+      ipAddress: req.ip,
+      userAgent: req.get('user-agent'),
+    });
     successResponse(res, result, 'Token refreshed');
   }),
 

@@ -5,6 +5,7 @@ import {
   authPatch,
   authPost,
   authPut,
+  http,
   loginAs,
   loginRequest,
   publicPost,
@@ -1397,6 +1398,178 @@ describeIntegration('P0 API (integration)', () => {
       const res = await confirmReceipt(draft.body.data.id);
       await blocker;
       expect(res.status).toBe(200);
+    });
+  });
+
+  describe('Refresh token rotation', () => {
+    const refresh = (refreshToken) => publicPost('/auth/refresh', { refreshToken });
+    const ageRevokedTokens = () =>
+      integrationEnv.prisma.refreshToken.updateMany({
+        where: { revokedAt: { not: null } },
+        data: { revokedAt: new Date(Date.now() - 60 * 1000) },
+      });
+
+    it('issues a new refresh token and invalidates the old one', async () => {
+      const { refreshToken } = await loginAs('staff@wms.com', 'Staff@123');
+      const first = await refresh(refreshToken);
+      expect(first.status).toBe(200);
+      expect(first.body.data.refreshToken).toBeDefined();
+      expect(first.body.data.refreshToken).not.toBe(refreshToken);
+
+      expect((await refresh(refreshToken)).status).toBe(401);
+      expect((await refresh(first.body.data.refreshToken)).status).toBe(200);
+    });
+
+    it('lets only one of two simultaneous refreshes win, without ending the session', async () => {
+      const { refreshToken } = await loginAs('staff@wms.com', 'Staff@123');
+      const results = await Promise.all([refresh(refreshToken), refresh(refreshToken)]);
+      expect(results.map((res) => res.status).sort()).toEqual([200, 401]);
+
+      const winner = results.find((res) => res.status === 200);
+      expect((await refresh(winner.body.data.refreshToken)).status).toBe(200);
+    });
+
+    it('ends the whole session when an old token is replayed, but not other sessions', async () => {
+      const stolen = await loginAs('staff@wms.com', 'Staff@123');
+      const otherDevice = await loginAs('staff@wms.com', 'Staff@123');
+      const rotated = await refresh(stolen.refreshToken);
+      await ageRevokedTokens();
+
+      expect((await refresh(stolen.refreshToken)).status).toBe(401);
+      expect((await refresh(rotated.body.data.refreshToken)).status).toBe(401);
+      expect((await refresh(otherDevice.refreshToken)).status).toBe(200);
+
+      const audit = await authGet(adminToken, '/audit-logs?action=REFRESH_TOKEN_REUSE');
+      expect(audit.body.data.length).toBeGreaterThan(0);
+    });
+
+    it('does not affect other sessions when a logged-out token is replayed', async () => {
+      const a = await loginAs('staff@wms.com', 'Staff@123');
+      const b = await loginAs('staff@wms.com', 'Staff@123');
+      await authPost(a.accessToken, '/auth/logout', { refreshToken: a.refreshToken });
+      await ageRevokedTokens();
+      expect((await refresh(a.refreshToken)).status).toBe(401);
+      expect((await refresh(b.refreshToken)).status).toBe(200);
+    });
+
+    it('removes expired tokens of the user on login', async () => {
+      const { prisma, fixtures } = integrationEnv;
+      await prisma.refreshToken.create({
+        data: { userId: fixtures.users.staff.id, tokenHash: 'expired-hash', expiresAt: new Date('2020-01-01') },
+      });
+      await loginAs('staff@wms.com', 'Staff@123');
+      expect(await prisma.refreshToken.findUnique({ where: { tokenHash: 'expired-hash' } })).toBeNull();
+    });
+  });
+
+  describe('Privilege escalation', () => {
+    let hrToken;
+    let hrUser;
+    let hrRoleId;
+    let codes;
+    const idsOf = (...list) => list.map((code) => codes.get(code));
+
+    beforeAll(async () => {
+      const groups = (await authGet(adminToken, '/roles/meta/permissions')).body.data;
+      codes = new Map(Object.values(groups).flat().map((p) => [p.code, p.id]));
+      const role = await authPost(adminToken, '/roles', {
+        name: 'HR',
+        permissionIds: idsOf(
+          'user:read', 'user:create', 'user:update', 'user:delete',
+          'role:read', 'role:create', 'role:update', 'role:delete'
+        ),
+      });
+      hrRoleId = role.body.data.id;
+      const user = await authPost(adminToken, '/users', {
+        email: 'hr@wms.com', fullName: 'HR User', password: 'HrUser@123', roleId: hrRoleId,
+      });
+      hrUser = user.body.data;
+      hrToken = (await loginAs('hr@wms.com', 'HrUser@123')).accessToken;
+    });
+
+    const roleId = (key) => integrationEnv.fixtures.roles[key].id;
+    const userId = (key) => integrationEnv.fixtures.users[key].id;
+
+    it('cannot assign a role with more permissions, to itself or to others', async () => {
+      expect((await authPut(hrToken, `/users/${hrUser.id}`, { roleId: roleId('ADMIN') })).status).toBe(403);
+      const res = await authPost(hrToken, '/users', {
+        email: 'evil@wms.com', fullName: 'Evil', password: 'Evil@1234', roleId: roleId('ADMIN'),
+      });
+      expect(res.status).toBe(403);
+    });
+
+    it('cannot take over or disable a more privileged account', async () => {
+      const admin = `/users/${userId('admin')}`;
+      const password = { newPassword: 'Hacked@123', confirmPassword: 'Hacked@123' };
+      expect((await authPost(hrToken, `${admin}/reset-password`, password)).status).toBe(403);
+      expect((await authPatch(hrToken, `${admin}/status`, { status: 'INACTIVE' })).status).toBe(403);
+      expect((await authPost(hrToken, `${admin}/unlock`)).status).toBe(403);
+      expect((await authPut(hrToken, admin, { fullName: 'Hacked' })).status).toBe(403);
+      expect((await authPut(hrToken, admin, { roleId: hrRoleId })).status).toBe(403);
+      expect((await authDelete(hrToken, admin)).status).toBe(403);
+      expect((await loginRequest('admin@wms.com', 'Admin@123')).status).toBe(200);
+    });
+
+    it('cannot grant permissions it does not have, or edit stronger roles', async () => {
+      const grant = { permissionIds: idsOf('user:read', 'user:update', 'role:update', 'goods-receipt:confirm') };
+      expect((await authPut(hrToken, `/roles/${hrRoleId}`, grant)).status).toBe(403);
+      expect((await authPost(hrToken, '/roles', { name: 'Sneaky', ...grant })).status).toBe(403);
+      expect((await authPut(hrToken, `/roles/${roleId('MANAGER')}`, { permissionIds: idsOf('user:read') })).status).toBe(403);
+    });
+
+    it('can still manage users and roles within its own permissions', async () => {
+      const role = await authPost(hrToken, '/roles', { name: 'Viewer', permissionIds: idsOf('user:read') });
+      expect(role.status).toBe(201);
+      const user = await authPost(hrToken, '/users', {
+        email: 'viewer@wms.com', fullName: 'Viewer', password: 'Viewer@123', roleId: role.body.data.id,
+      });
+      expect(user.status).toBe(201);
+      expect((await authPatch(hrToken, `/users/${user.body.data.id}/status`, { status: 'INACTIVE' })).status).toBe(200);
+    });
+
+    it('uses current permissions, not the ones in an old token', async () => {
+      const { prisma } = integrationEnv;
+      const permissionId = codes.get('user:read');
+      await prisma.rolePermission.delete({ where: { roleId_permissionId: { roleId: hrRoleId, permissionId } } });
+      const res = await authPost(hrToken, '/roles', { name: 'Stale', permissionIds: idsOf('user:read') });
+      await prisma.rolePermission.create({ data: { roleId: hrRoleId, permissionId } });
+      expect(res.status).toBe(403);
+    });
+
+    it('never lets the Admin role lose permissions', async () => {
+      const path = `/roles/${roleId('ADMIN')}`;
+      expect((await authPut(adminToken, path, { permissionIds: idsOf('user:read') })).status).toBe(409);
+      expect((await authPut(adminToken, path, { permissionIds: [...codes.values()] })).status).toBe(200);
+    });
+  });
+
+  describe('Upload validation', () => {
+    const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
+    const send = (folder, buffer, contentType, name = 'a.png') =>
+      http()
+        .post(`/api/v1/uploads?folder=${folder}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .attach('file', buffer, { filename: name, contentType });
+
+    it('accepts a real image (503 because storage is off in tests)', async () => {
+      expect((await send('avatars', PNG, 'image/png')).status).toBe(503);
+    });
+
+    it('rejects content that does not match the declared type', async () => {
+      const html = Buffer.from('<script>alert(1)</script>');
+      expect((await send('avatars', html, 'image/png')).status).toBe(400);
+      expect((await send('products', html, 'image/jpeg')).status).toBe(400);
+    });
+
+    it('accepts only images for products', async () => {
+      expect((await send('products', Buffer.from('%PDF-1.7 test'), 'application/pdf', 'a.pdf')).status).toBe(400);
+    });
+
+    it('returns 400 for an oversized file', async () => {
+      const big = Buffer.concat([PNG, Buffer.alloc(6 * 1024 * 1024)]);
+      const res = await send('uploads', big, 'image/png');
+      expect(res.status).toBe(400);
+      expect(res.body.message).toContain('quá lớn');
     });
   });
 });

@@ -99,6 +99,8 @@ model RefreshToken {
   userId    String    @map("user_id")
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   tokenHash String    @unique @map("token_hash")
+  /// Các token nối tiếp nhau của cùng một lần đăng nhập
+  familyId  String?   @map("family_id")
   expiresAt DateTime  @map("expires_at")
   revokedAt DateTime? @map("revoked_at")
   ipAddress String?   @map("ip_address")
@@ -107,6 +109,7 @@ model RefreshToken {
 
   @@index([userId])
   @@index([expiresAt])
+  @@index([familyId])
   @@map("refresh_tokens")
 }
 

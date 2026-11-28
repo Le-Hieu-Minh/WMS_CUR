@@ -55,6 +55,8 @@ flowchart TD
 | BR-R05 | ≥ 1 permission khi create/update permissionIds |
 | BR-R06 | Không xóa role userCount > 0 |
 | BR-R07 | Update permissionIds = replace toàn bộ RolePermission |
+| BR-R08 | Không tạo/sửa/xóa vai trò có quyền mà người thao tác không có → 403 |
+| BR-R09 | Không gỡ quyền khỏi vai trò Admin → 409 |
 
 ## Technical Design
 

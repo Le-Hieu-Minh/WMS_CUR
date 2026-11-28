@@ -79,7 +79,9 @@ npm run test:integration
 | Biến | Mô tả |
 |------|-------|
 | DATABASE_URL | PostgreSQL connection string |
-| JWT_ACCESS_SECRET, JWT_REFRESH_SECRET | Auth tokens |
+| JWT_ACCESS_SECRET, JWT_REFRESH_SECRET | Hai chuỗi ngẫu nhiên khác nhau (`openssl rand -hex 32`); secret yếu thì server không khởi động |
+| TRUST_PROXY | Số lớp proxy phía trước backend (Nginx = 1); sai thì rate limit tính nhầm IP |
+| RATE_LIMIT_MAX | Số request mỗi 15 phút, tính theo user (hoặc IP nếu chưa đăng nhập) |
 | SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD | Chỉ cần khi seed Admin đầu tiên |
 | CORS_ORIGIN | URL frontend production |
 | VITE_API_BASE_URL | FE → API (build time) |

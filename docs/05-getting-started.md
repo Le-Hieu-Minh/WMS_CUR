@@ -78,7 +78,7 @@ cp frontend/.env.example frontend/.env
 
 ```env
 DATABASE_URL="postgresql://USER:PASSWORD@HOST/DB?sslmode=require&schema=public"
-JWT_ACCESS_SECRET=<chuỗi >= 32 ký tự>
+JWT_ACCESS_SECRET=<chuỗi >= 32 ký tự, production: openssl rand -hex 32>
 JWT_REFRESH_SECRET=<chuỗi >= 32 ký tự khác>
 ```
 

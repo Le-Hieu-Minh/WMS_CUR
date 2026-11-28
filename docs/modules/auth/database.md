@@ -72,6 +72,7 @@ Không áp dụng — xem [api.md](./api.md).
 | id | UUID | **PK** |
 | user_id | UUID | **FK → users.id** ON DELETE CASCADE |
 | token_hash | VARCHAR | **UNIQUE** — SHA-256 của refresh JWT |
+| family_id | TEXT | Các token nối tiếp của một lần đăng nhập; null với token cũ |
 | expires_at | TIMESTAMPTZ | Thời điểm hết hạn |
 | revoked_at | TIMESTAMPTZ? | Thời điểm revoke (logout/change-pw/deactivate) |
 | ip_address | VARCHAR? | Metadata login |

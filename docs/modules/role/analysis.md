@@ -50,7 +50,7 @@ sequenceDiagram
 | BR-R01 | Permission `role:*` | authorize trên mọi route |
 | BR-R02 | Tên role unique | Case-sensitive DB unique on name |
 | BR-R03 | System roles không xóa | Admin, Manager, Staff |
-| BR-R04 | System role không đổi tên | Cho phép sửa description + permissions |
+| BR-R04 | System role không đổi tên | Cho phép sửa description + permissions (Admin: chỉ thêm quyền) |
 | BR-R05 | ≥ 1 permission | create + update (nếu gửi permissionIds) |
 | BR-R06 | userCount > 0 → không xóa | 409 conflict |
 | BR-R07 | permissionIds update = replace | Delete all RolePermission + insert mới |

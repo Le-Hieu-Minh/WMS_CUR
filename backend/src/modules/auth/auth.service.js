@@ -4,12 +4,14 @@ import jwt from 'jsonwebtoken';
 import { env } from '../../config/env.js';
 import { ApiError, HttpStatus } from '../../utils/apiError.js';
 import { auditService } from '../audit-log/audit.service.js';
-import { deleteFile, extractKeyFromPublicUrl } from '../../services/upload.service.js';
+import { cleanupReplacedFile } from '../../services/fileCleanup.service.js';
 import { authRepository } from './auth.repository.js';
 
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCK_DURATION_MINUTES = 15;
 const BCRYPT_ROUNDS = 12;
+// Hai tab cùng làm mới một lúc là bình thường, chỉ coi là bị lộ khi token cũ được dùng lại sau khoảng này
+const REUSE_GRACE_MS = 10 * 1000;
 
 function hashToken(token) {
   return crypto.createHash('sha256').update(token).digest('hex');
@@ -89,16 +91,37 @@ function getExpiresInSeconds(duration) {
   }
 }
 
-async function saveRefreshToken(userId, refreshToken, meta = {}) {
+function buildRefreshTokenRecord(userId, refreshToken, familyId, meta = {}) {
   const decoded = jwt.decode(refreshToken);
   const expiresAt = decoded?.exp ? new Date(decoded.exp * 1000) : new Date(Date.now() + 7 * 86400000);
 
-  await authRepository.saveRefreshToken({
+  return {
     userId,
+    familyId,
     tokenHash: hashToken(refreshToken),
     expiresAt,
     ipAddress: meta.ipAddress || null,
     userAgent: meta.userAgent || null,
+  };
+}
+
+/** Token đã thu hồi mà còn được dùng: nếu không phải hai tab chạy đua thì hủy cả phiên. */
+async function handleRevokedTokenUse(tokenRecord, meta) {
+  const revokedAgo = Date.now() - tokenRecord.revokedAt.getTime();
+  if (!tokenRecord.familyId || revokedAgo <= REUSE_GRACE_MS) return;
+
+  const { count } = await authRepository.revokeTokenFamily(tokenRecord.familyId);
+  if (count === 0) return;
+
+  await auditService.log({
+    userId: tokenRecord.userId,
+    action: 'REFRESH_TOKEN_REUSE',
+    module: 'auth',
+    entityType: 'User',
+    entityId: tokenRecord.userId,
+    description: 'Refresh token cũ bị dùng lại, đã hủy phiên đăng nhập',
+    ipAddress: meta.ipAddress,
+    userAgent: meta.userAgent,
   });
 }
 
@@ -155,7 +178,10 @@ export const authService = {
     const accessToken = createAccessToken(user);
     const refreshToken = createRefreshToken(user);
 
-    await saveRefreshToken(user.id, refreshToken, meta);
+    await authRepository.deleteExpiredTokens(user.id);
+    await authRepository.saveRefreshToken(
+      buildRefreshTokenRecord(user.id, refreshToken, crypto.randomUUID(), meta)
+    );
     await authRepository.resetLoginAttempts(user.id);
 
     const updatedUser = await authRepository.findUserById(user.id);
@@ -179,16 +205,18 @@ export const authService = {
     };
   },
 
-  async refresh(refreshToken) {
-    let decoded;
-
+  async refresh(refreshToken, meta = {}) {
     try {
-      decoded = jwt.verify(refreshToken, env.JWT_REFRESH_SECRET);
+      jwt.verify(refreshToken, env.JWT_REFRESH_SECRET);
     } catch {
       throw new ApiError(HttpStatus.UNAUTHORIZED, 'Refresh token không hợp lệ');
     }
 
     const tokenRecord = await authRepository.findRefreshToken(hashToken(refreshToken));
+
+    if (tokenRecord?.revokedAt) {
+      await handleRevokedTokenUse(tokenRecord, meta);
+    }
 
     if (!tokenRecord || tokenRecord.revokedAt) {
       throw new ApiError(HttpStatus.UNAUTHORIZED, 'Refresh token không hợp lệ');
@@ -202,10 +230,23 @@ export const authService = {
       throw new ApiError(HttpStatus.FORBIDDEN, 'Tài khoản đã bị vô hiệu hóa');
     }
 
-    const accessToken = createAccessToken(tokenRecord.user);
+    const nextRefreshToken = createRefreshToken(tokenRecord.user);
+    const rotated = await authRepository.rotateRefreshToken(
+      tokenRecord.tokenHash,
+      buildRefreshTokenRecord(
+        tokenRecord.userId,
+        nextRefreshToken,
+        tokenRecord.familyId ?? crypto.randomUUID(),
+        meta
+      )
+    );
+    if (!rotated) {
+      throw new ApiError(HttpStatus.UNAUTHORIZED, 'Refresh token không hợp lệ');
+    }
 
     return {
-      accessToken,
+      accessToken: createAccessToken(tokenRecord.user),
+      refreshToken: nextRefreshToken,
       expiresIn: getExpiresInSeconds(env.JWT_ACCESS_EXPIRES_IN),
     };
   },
@@ -253,18 +294,11 @@ export const authService = {
     if (payload.fullName !== undefined) data.fullName = payload.fullName;
     if (payload.avatarUrl !== undefined) data.avatarUrl = payload.avatarUrl;
 
-    if (payload.avatarUrl !== undefined && user.avatarUrl && user.avatarUrl !== payload.avatarUrl) {
-      const oldKey = extractKeyFromPublicUrl(user.avatarUrl);
-      if (oldKey) {
-        try {
-          await deleteFile(oldKey);
-        } catch {
-          // Ignore cleanup failures so profile update still succeeds.
-        }
-      }
-    }
-
     const updated = await authRepository.updateProfile(userId, data);
+
+    if (payload.avatarUrl !== undefined) {
+      await cleanupReplacedFile({ oldUrl: user.avatarUrl, newUrl: payload.avatarUrl, folder: 'avatars' });
+    }
 
     await auditService.log({
       userId,

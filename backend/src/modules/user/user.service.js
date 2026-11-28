@@ -4,7 +4,8 @@ import { ADMIN_ROLE_NAME } from '../../constants/roles.js';
 import { ApiError, HttpStatus } from '../../utils/apiError.js';
 import { buildPagination, parsePagination } from '../../utils/pagination.js';
 import { auditService } from '../audit-log/audit.service.js';
-import { deleteFile, extractKeyFromPublicUrl } from '../../services/upload.service.js';
+import { cleanupReplacedFile } from '../../services/fileCleanup.service.js';
+import { assertActorCoversRole } from '../role/roleGuard.js';
 import { userRepository } from './user.repository.js';
 
 const BCRYPT_ROUNDS = 12;
@@ -107,6 +108,7 @@ export const userService = {
     }
 
     await assertRoleExists(payload.roleId);
+    await assertActorCoversRole(actorId, payload.roleId);
 
     const passwordHash = await bcrypt.hash(payload.password, BCRYPT_ROUNDS);
 
@@ -142,23 +144,14 @@ export const userService = {
     }
 
     const oldData = mapUser(user);
+    await assertActorCoversRole(actorId, user.roleId);
 
     if (payload.roleId && payload.roleId !== user.roleId) {
       await assertRoleExists(payload.roleId);
+      await assertActorCoversRole(actorId, payload.roleId);
 
       if (user.role.name === ADMIN_ROLE_NAME && user.status === 'ACTIVE') {
         await assertNotLastAdmin(id, 'Không thể đổi vai trò Admin cuối cùng');
-      }
-    }
-
-    if (payload.avatarUrl !== undefined && user.avatarUrl && user.avatarUrl !== payload.avatarUrl) {
-      const oldKey = extractKeyFromPublicUrl(user.avatarUrl);
-      if (oldKey) {
-        try {
-          await deleteFile(oldKey);
-        } catch {
-          // Ignore cleanup failures.
-        }
       }
     }
 
@@ -167,6 +160,10 @@ export const userService = {
       ...(payload.roleId !== undefined && { roleId: payload.roleId }),
       ...(payload.avatarUrl !== undefined && { avatarUrl: payload.avatarUrl }),
     });
+
+    if (payload.avatarUrl !== undefined) {
+      await cleanupReplacedFile({ oldUrl: user.avatarUrl, newUrl: payload.avatarUrl, folder: 'avatars' });
+    }
 
     const mapped = mapUser(updated);
 
@@ -194,6 +191,8 @@ export const userService = {
     if (!user) {
       throw new ApiError(HttpStatus.NOT_FOUND, 'Không tìm thấy người dùng');
     }
+
+    await assertActorCoversRole(actorId, user.roleId);
 
     if (status === 'INACTIVE' && user.status === 'ACTIVE' && user.role.name === ADMIN_ROLE_NAME) {
       await assertNotLastAdmin(id, 'Không thể vô hiệu hóa Admin cuối cùng');
@@ -228,6 +227,8 @@ export const userService = {
       throw new ApiError(HttpStatus.NOT_FOUND, 'Không tìm thấy người dùng');
     }
 
+    await assertActorCoversRole(actorId, user.roleId);
+
     const updated = await userRepository.update(id, {
       status: 'ACTIVE',
       failedLoginAttempts: 0,
@@ -256,6 +257,8 @@ export const userService = {
     if (!user) {
       throw new ApiError(HttpStatus.NOT_FOUND, 'Không tìm thấy người dùng');
     }
+
+    await assertActorCoversRole(actorId, user.roleId);
 
     const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
 

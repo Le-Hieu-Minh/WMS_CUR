@@ -16,7 +16,7 @@ Run from the repo root (Node >= 20) unless noted.
 
 ```bash
 npm install              # installs both workspaces
-npm run dev              # backend :3000 (/api/v1, Swagger at /api-docs) + frontend :5173
+npm run dev              # backend :3000 (/api/v1, Swagger at /api-docs, non-production only) + frontend :5173
 npm run build            # frontend only; the backend has no build step
 npm run db:generate      # required after any schema.prisma change
 npm run test:frontend
@@ -53,7 +53,9 @@ Route (`authenticate` → `authorize('module:action')` → `validate(zodSchema)`
 
 ### Auth and permissions
 
-Permissions are embedded in the access JWT at login/refresh, so role changes apply only once the access token (15m by default) is renewed. Refresh tokens are stored hashed in the DB. `src/constants/permissions.js` is the source for permission codes and default role grants. The seed never revokes: existing roles only receive newly introduced codes (Admin receives all), so changing a default grant for an existing code does not reach existing databases. The frontend gates with `PermissionRoute` and `usePermissions`; tokens are in `localStorage`, and `lib/axios.js` refreshes on 401.
+Permissions are embedded in the access JWT at login/refresh, so role changes apply only once the access token (15m by default) is renewed. Refresh tokens are stored hashed, are single-use and rotate on every refresh; replaying an old one (after a 10s grace for concurrent tabs) revokes that login's `family_id`. The frontend serialises refreshes across tabs with Web Locks (`lib/axios.js`). `src/constants/permissions.js` is the source for permission codes and default role grants. The seed never revokes: existing roles only receive newly introduced codes (Admin receives all), so changing a default grant for an existing code does not reach existing databases. The frontend gates with `PermissionRoute` and `usePermissions`; tokens are in `localStorage`, and `lib/axios.js` refreshes on 401.
+
+User and role management must go through `modules/role/roleGuard.js` (compares the actor's current DB permissions) so nobody can grant or act on more than they have; the Admin role can never lose permissions.
 
 Documents: `:update` edits drafts, `:confirm` is required to confirm or cancel. Without `:confirm`, a user can only edit drafts they created (`assertCanEditDraft`; mirrored in the frontend by `draftActions` from `usePermissions`). Staff drafts GR/GI/ST only. After adding permission codes, `db:seed` must run on existing databases.
 
@@ -75,6 +77,7 @@ Document and expiry dates are `@db.Date` calendar days, always represented as a 
 
 ### Optional integrations
 
+- Replaced files are deleted only via `cleanupReplacedFile`, after the DB update; never delete by a URL from the client. Uploads are checked by magic bytes (`fileSignature.js`).
 - Cloudflare R2 uploads: without `R2_*`, the upload endpoint returns 503 and everything else works. The DB stores only URLs.
 - Telegram: disabled unless both `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are set. The daily digest cron starts in `server.js`.
 

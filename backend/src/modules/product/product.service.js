@@ -1,6 +1,6 @@
 import { ApiError, HttpStatus } from '../../utils/apiError.js';
 import { buildPagination, parsePagination } from '../../utils/pagination.js';
-import { deleteFile, extractKeyFromPublicUrl } from '../../services/upload.service.js';
+import { cleanupReplacedFile } from '../../services/fileCleanup.service.js';
 import { inventoryRepository } from '../inventory/inventory.repository.js';
 import { productRepository } from './product.repository.js';
 
@@ -42,17 +42,6 @@ async function assertCodeUnique(code, excludeId = null) {
   const existing = await productRepository.findByCode(code);
   if (existing && existing.id !== excludeId) {
     throw new ApiError(HttpStatus.CONFLICT, 'Mã sản phẩm đã tồn tại');
-  }
-}
-
-async function cleanupOldImage(oldUrl, nextUrl) {
-  if (!oldUrl || oldUrl === nextUrl) return;
-  const oldKey = extractKeyFromPublicUrl(oldUrl);
-  if (!oldKey) return;
-  try {
-    await deleteFile(oldKey);
-  } catch {
-    // Ignore cleanup failures.
   }
 }
 
@@ -118,10 +107,6 @@ export const productService = {
       );
     }
 
-    if (payload.imageUrl !== undefined) {
-      await cleanupOldImage(item.imageUrl, payload.imageUrl);
-    }
-
     const updated = await productRepository.update(id, {
       ...(payload.code !== undefined && { code: payload.code }),
       ...(payload.name !== undefined && { name: payload.name.trim() }),
@@ -135,6 +120,10 @@ export const productService = {
       ...(payload.expiryAlertDays !== undefined && { expiryAlertDays: payload.expiryAlertDays }),
       ...(payload.imageUrl !== undefined && { imageUrl: payload.imageUrl }),
     });
+
+    if (payload.imageUrl !== undefined) {
+      await cleanupReplacedFile({ oldUrl: item.imageUrl, newUrl: payload.imageUrl, folder: 'products' });
+    }
 
     return mapProduct(updated);
   },
