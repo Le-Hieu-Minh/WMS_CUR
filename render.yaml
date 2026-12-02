@@ -91,7 +91,7 @@ services:
       # Nếu Render đặt tên khác cho wms-api (thêm hậu tố), sửa URL này cho khớp.
       - type: rewrite
         source: /api/*
-        destination: https://wms-api.onrender.com/api/*
+        destination: https://wms-api-g9nv.onrender.com/api/*
       - type: rewrite
         source: /*
         destination: /index.html
