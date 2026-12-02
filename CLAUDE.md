@@ -26,6 +26,8 @@ There is no linter, formatter, or CI.
 
 Full stack in Docker (own PostgreSQL volume, never Neon): copy `.env.docker.example` to `.env.docker`, then `npm run docker:up` and `npm run docker:seed`; app at http://localhost:8080. Images build from the repo root (`backend/Dockerfile` targets `migrate` and `runtime`, `frontend/Dockerfile` is Nginx proxying `/api` to `backend:3000`). `docker compose ... down -v` deletes the data volume. See `docs/sprint-3/docker.md`.
 
+Render deploy: `render.yaml` Blueprint (Node runtime API, static site rewriting `/api/*` to the API so the refresh cookie stays same-site, Render Postgres free). Free plans have no pre-deploy step, so `npm run start:render -w wms-backend` runs `prisma migrate deploy` and the idempotent seed before starting; it needs `SEED_ADMIN_*` set. See `docs/sprint-3/render.md`.
+
 Backend tests (Jest is hoisted to the root, so scripts reference `../node_modules/jest`):
 
 ```bash

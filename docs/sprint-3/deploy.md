@@ -12,7 +12,7 @@ Hướng dẫn team đóng sprint với chất lượng deploy-ready.
 
 Documentation, testing, deployment MVP (PostgreSQL + Node backend + static frontend). Không bao gồm Kubernetes enterprise.
 
-Chạy bằng Docker (PostgreSQL + migrate + backend + Nginx): [docker.md](./docker.md).
+Chạy bằng Docker (PostgreSQL + migrate + backend + Nginx): [docker.md](./docker.md). Deploy lên Render (PaaS, Blueprint `render.yaml`): [render.md](./render.md).
 
 ## Workflow
 

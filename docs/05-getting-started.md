@@ -190,7 +190,7 @@ cp .env.docker.example .env.docker   # điền secret
 npm run docker:up && npm run docker:seed
 ```
 
-Mở http://localhost:8080. Giải thích từng phần: [sprint-3/docker.md](./sprint-3/docker.md).
+Mở http://localhost:8080. Giải thích từng phần: [sprint-3/docker.md](./sprint-3/docker.md). Deploy lên Render: [sprint-3/render.md](./sprint-3/render.md).
 
 ### Integration test với Docker
 
