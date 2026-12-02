@@ -183,6 +183,15 @@ npm run dev
 | Backend | http://localhost:3000/api/v1 |
 | Swagger | http://localhost:3000/api-docs |
 
+### Chạy toàn bộ bằng Docker
+
+```bash
+cp .env.docker.example .env.docker   # điền secret
+npm run docker:up && npm run docker:seed
+```
+
+Mở http://localhost:8080. Giải thích từng phần: [sprint-3/docker.md](./sprint-3/docker.md).
+
 ### Integration test với Docker
 
 ```bash
@@ -208,6 +217,8 @@ npm run db:test:down      # tắt và xóa dữ liệu test
 | `npm run db:studio` | Prisma Studio |
 | `npm run db:seed` | Seed nền |
 | `npm run db:seed:demo` | Seed dữ liệu mẫu |
+| `npm run docker:up` / `docker:down` | Chạy / dừng stack Docker (dữ liệu giữ trong volume) |
+| `npm run docker:seed` / `docker:logs` / `docker:ps` | Seed, xem log, trạng thái container |
 
 ## Design Decisions
 

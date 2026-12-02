@@ -31,6 +31,11 @@
     "db:test:up": "docker compose -f docker-compose.test.yml up -d --wait",
     "db:test:migrate": "npm run db:test:migrate -w wms-backend",
     "db:test:down": "docker compose -f docker-compose.test.yml down",
+    "docker:up": "docker compose --env-file .env.docker up -d --build",
+    "docker:seed": "docker compose --env-file .env.docker run --rm migrate node prisma/seed.js",
+    "docker:ps": "docker compose --env-file .env.docker ps",
+    "docker:logs": "docker compose --env-file .env.docker logs -f --tail=100",
+    "docker:down": "docker compose --env-file .env.docker down",
     "install:all": "npm install"
   },
   "devDependencies": {

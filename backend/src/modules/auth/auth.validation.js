@@ -8,16 +8,13 @@ export const loginSchema = z.object({
   }),
 });
 
+// Refresh token đi trong cookie httpOnly, body không cần trường nào
 export const refreshSchema = z.object({
-  body: z.object({
-    refreshToken: z.string().min(1, 'Refresh token là bắt buộc'),
-  }),
+  body: z.object({}).passthrough().optional(),
 });
 
 export const logoutSchema = z.object({
-  body: z.object({
-    refreshToken: z.string().min(1, 'Refresh token là bắt buộc'),
-  }),
+  body: z.object({}).passthrough().optional(),
 });
 
 export const changePasswordSchema = z

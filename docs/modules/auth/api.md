@@ -87,7 +87,6 @@ Middleware stack: `validate(schema)` → `authenticate` (nếu cần) → contro
   "message": "Đăng nhập thành công",
   "data": {
     "accessToken": "eyJ...",
-    "refreshToken": "eyJ...",
     "expiresIn": 900,
     "user": {
       "id": "uuid",
@@ -105,6 +104,8 @@ Middleware stack: `validate(schema)` → `authenticate` (nếu cần) → contro
   }
 }
 ```
+
+Refresh token không có trong body: response đặt cookie `wms_refresh` (HttpOnly, SameSite=Strict, Path=`/api/v1/auth`, Secure theo `COOKIE_SECURE`), thời hạn bằng `JWT_REFRESH_EXPIRES_IN`.
 
 **Status Codes:** 200, 400, 401, 403, 423, 429, 500
 
@@ -139,13 +140,9 @@ curl -X POST http://localhost:3000/api/v1/auth/login \
 | **URL** | `POST /api/v1/auth/refresh` |
 | **Method** | POST |
 | **Auth** | Public |
-| **Description** | Cấp cặp token mới; refresh token vừa dùng hết hiệu lực ngay. Dùng lại token cũ (sau 10 giây) → hủy cả phiên, ghi audit `REFRESH_TOKEN_REUSE`. Client phải lưu `data.refreshToken` mới |
+| **Description** | Cấp cặp token mới; refresh token vừa dùng hết hiệu lực ngay. Dùng lại token cũ (sau 10 giây) → hủy cả phiên, ghi audit `REFRESH_TOKEN_REUSE`. Refresh token đọc từ cookie `wms_refresh`, token mới được đặt lại vào cookie |
 
-**Body**
-
-| Field | Type | Required |
-|-------|------|----------|
-| refreshToken | string | Yes |
+**Body:** không cần. Token gửi trong body bị bỏ qua (thiếu cookie → 401). Client trình duyệt gọi với `withCredentials: true`.
 
 **Response 200**
 
@@ -162,7 +159,7 @@ curl -X POST http://localhost:3000/api/v1/auth/login \
 
 **Status Codes:** 200, 400, 401, 403, 500
 
-**Error Response:** 401 — Refresh token không hợp lệ / đã hết hạn; 403 — INACTIVE
+**Error Response:** 401 — Refresh token không hợp lệ / đã hết hạn; 403 — INACTIVE. Khi 401/403 response xóa cookie
 
 **Validation:** `refreshSchema`
 
@@ -171,9 +168,10 @@ curl -X POST http://localhost:3000/api/v1/auth/login \
 **Example**
 
 ```bash
-curl -X POST http://localhost:3000/api/v1/auth/refresh \
-  -H "Content-Type: application/json" \
-  -d '{"refreshToken":"<refresh_token>"}'
+# -c/-b: lưu và gửi cookie như trình duyệt
+curl -c cookies.txt -X POST http://localhost:3000/api/v1/auth/login \
+  -H "Content-Type: application/json" -d '{"email":"admin@wms.com","password":"Admin@123"}'
+curl -b cookies.txt -c cookies.txt -X POST http://localhost:3000/api/v1/auth/refresh
 ```
 
 ---
@@ -185,11 +183,11 @@ curl -X POST http://localhost:3000/api/v1/auth/refresh \
 | **URL** | `POST /api/v1/auth/logout` |
 | **Method** | POST |
 | **Auth** | Bearer access token |
-| **Description** | Revoke refresh token hiện tại |
+| **Description** | Revoke refresh token trong cookie `wms_refresh` và xóa cookie |
 
-**Headers:** `Authorization: Bearer <accessToken>`, `Content-Type: application/json`
+**Headers:** `Authorization: Bearer <accessToken>`
 
-**Body:** `{ "refreshToken": "..." }`
+**Body:** không cần
 
 **Response 200:** `{ "success": true, "message": "Đăng xuất thành công", "data": null }`
 
@@ -225,7 +223,7 @@ curl -X POST http://localhost:3000/api/v1/auth/refresh \
 | **URL** | `PUT /api/v1/auth/change-password` |
 | **Method** | PUT |
 | **Auth** | Bearer |
-| **Description** | Đổi mật khẩu; revoke tất cả refresh tokens |
+| **Description** | Đổi mật khẩu; revoke tất cả refresh tokens và xóa cookie |
 
 **Body**
 

@@ -5,12 +5,13 @@ export const authApi = {
     return api.post('/auth/login', data);
   },
 
-  refresh(refreshToken) {
-    return api.post('/auth/refresh', { refreshToken });
+  // Refresh token nằm trong cookie httpOnly, trình duyệt tự gửi kèm
+  refresh() {
+    return api.post('/auth/refresh');
   },
 
-  logout(refreshToken) {
-    return api.post('/auth/logout', { refreshToken });
+  logout() {
+    return api.post('/auth/logout');
   },
 
   me() {

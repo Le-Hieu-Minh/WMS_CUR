@@ -60,7 +60,7 @@ router.post('/login', loginRateLimiter, validate(loginSchema), authController.lo
  * @swagger
  * /auth/refresh:
  *   post:
- *     summary: Refresh access token
+ *     summary: Refresh access token (refresh token đọc từ cookie httpOnly wms_refresh)
  *     tags: [Auth]
  *     security: []
  */

@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { env } from '@/config/env';
+import { clearSession, getAccessToken, saveSession } from '@/lib/authSession';
 
 const api = axios.create({
   baseURL: env.apiBaseUrl,
@@ -10,7 +11,7 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('accessToken');
+  const token = getAccessToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -25,15 +26,12 @@ let refreshing = null;
 
 async function requestNewTokens(staleAccessToken) {
   // Tab khác vừa làm mới xong thì dùng luôn, refresh token cũ đã hết hiệu lực
-  const current = localStorage.getItem('accessToken');
+  const current = getAccessToken();
   if (current && current !== staleAccessToken) return current;
 
-  const refreshToken = localStorage.getItem('refreshToken');
-  if (!refreshToken) throw Object.assign(new Error('No refresh token'), { sessionEnded: true });
-
-  const { data } = await axios.post(`${env.apiBaseUrl}/auth/refresh`, { refreshToken });
-  localStorage.setItem('accessToken', data.data.accessToken);
-  localStorage.setItem('refreshToken', data.data.refreshToken);
+  // Refresh token đi trong cookie httpOnly; backend đặt cookie mới mỗi lần xoay vòng
+  const { data } = await axios.post(`${env.apiBaseUrl}/auth/refresh`, {}, { withCredentials: true });
+  saveSession(data.data.accessToken);
   return data.data.accessToken;
 }
 
@@ -50,8 +48,7 @@ function refreshTokens(staleAccessToken) {
 }
 
 function endSession() {
-  localStorage.removeItem('accessToken');
-  localStorage.removeItem('refreshToken');
+  clearSession();
   if (!window.location.pathname.startsWith('/login')) {
     window.location.href = '/login';
   }
@@ -75,7 +72,7 @@ api.interceptors.response.use(
       } catch (refreshError) {
         // Mất mạng hay server lỗi thì giữ phiên, chỉ đăng xuất khi token thật sự bị từ chối
         const status = refreshError.response?.status;
-        if (refreshError.sessionEnded || status === 401 || status === 403) endSession();
+        if (status === 401 || status === 403) endSession();
       }
     }
 

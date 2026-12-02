@@ -24,6 +24,8 @@ npm run test:frontend
 
 There is no linter, formatter, or CI.
 
+Full stack in Docker (own PostgreSQL volume, never Neon): copy `.env.docker.example` to `.env.docker`, then `npm run docker:up` and `npm run docker:seed`; app at http://localhost:8080. Images build from the repo root (`backend/Dockerfile` targets `migrate` and `runtime`, `frontend/Dockerfile` is Nginx proxying `/api` to `backend:3000`). `docker compose ... down -v` deletes the data volume. See `docs/sprint-3/docker.md`.
+
 Backend tests (Jest is hoisted to the root, so scripts reference `../node_modules/jest`):
 
 ```bash
@@ -53,7 +55,7 @@ Route (`authenticate` → `authorize('module:action')` → `validate(zodSchema)`
 
 ### Auth and permissions
 
-Permissions are embedded in the access JWT at login/refresh, so role changes apply only once the access token (15m by default) is renewed. Refresh tokens are stored hashed, are single-use and rotate on every refresh; replaying an old one (after a 10s grace for concurrent tabs) revokes that login's `family_id`. The frontend serialises refreshes across tabs with Web Locks (`lib/axios.js`). `src/constants/permissions.js` is the source for permission codes and default role grants. The seed never revokes: existing roles only receive newly introduced codes (Admin receives all), so changing a default grant for an existing code does not reach existing databases. The frontend gates with `PermissionRoute` and `usePermissions`; tokens are in `localStorage`, and `lib/axios.js` refreshes on 401.
+Permissions are embedded in the access JWT at login/refresh, so role changes apply only once the access token (15m by default) is renewed. Refresh tokens are stored hashed, are single-use and rotate on every refresh; replaying an old one (after a 10s grace for concurrent tabs) revokes that login's `family_id`. The frontend serialises refreshes across tabs with Web Locks (`lib/axios.js`). `src/constants/permissions.js` is the source for permission codes and default role grants. The seed never revokes: existing roles only receive newly introduced codes (Admin receives all), so changing a default grant for an existing code does not reach existing databases. The frontend gates with `PermissionRoute` and `usePermissions`. The refresh token travels only in the httpOnly cookie `wms_refresh` (`modules/auth/refreshCookie.js`, path `/api/v1/auth`, SameSite=Strict, Secure per `COOKIE_SECURE`); it is never in a response body or localStorage. The access token is in `localStorage` (`lib/authSession.js`), and `lib/axios.js` refreshes on 401. Frontend and API must be same-site for the cookie (Docker serves both from one origin).
 
 User and role management must go through `modules/role/roleGuard.js` (compares the actor's current DB permissions) so nobody can grant or act on more than they have; the Admin role can never lose permissions.
 

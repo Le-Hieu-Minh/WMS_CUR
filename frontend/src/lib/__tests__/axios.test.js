@@ -9,10 +9,9 @@ let refreshPost;
 
 beforeEach(() => {
   localStorage.setItem('accessToken', 'old');
-  localStorage.setItem('refreshToken', 'r1');
   refreshPost = vi.spyOn(axios, 'post').mockImplementation(async () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
-    return { data: { data: { accessToken: 'new', refreshToken: 'r2' } } };
+    return { data: { data: { accessToken: 'new' } } };
   });
   api.defaults.adapter = async (config) =>
     config.headers.Authorization === 'Bearer new'
@@ -26,11 +25,16 @@ afterEach(() => {
 });
 
 describe('token refresh', () => {
-  it('stores the rotated refresh token and retries', async () => {
+  it('refreshes through the httpOnly cookie and retries', async () => {
     const res = await api.get('/x');
     expect(res.data).toBe('ok');
     expect(localStorage.getItem('accessToken')).toBe('new');
-    expect(localStorage.getItem('refreshToken')).toBe('r2');
+    expect(localStorage.getItem('refreshToken')).toBeNull();
+
+    const [url, body, config] = refreshPost.mock.calls[0];
+    expect(url).toMatch(/\/auth\/refresh$/);
+    expect(body).toEqual({});
+    expect(config).toMatchObject({ withCredentials: true });
   });
 
   it('refreshes once for many simultaneous failures', async () => {
@@ -49,19 +53,19 @@ describe('token refresh', () => {
   it('keeps the session when the server is unreachable', async () => {
     refreshPost.mockRejectedValue(Object.assign(new Error('network'), { request: {} }));
     await expect(api.get('/x')).rejects.toBeTruthy();
-    expect(localStorage.getItem('refreshToken')).toBe('r1');
+    expect(localStorage.getItem('accessToken')).toBe('old');
   });
 
-  it('clears the session when the refresh token is rejected', async () => {
+  it('clears the session when the refresh cookie is rejected', async () => {
     refreshPost.mockRejectedValue(Object.assign(new Error('401'), { response: { status: 401 } }));
     window.history.pushState({}, '', '/login');
     await expect(api.get('/x')).rejects.toBeTruthy();
-    expect(localStorage.getItem('refreshToken')).toBeNull();
+    expect(localStorage.getItem('accessToken')).toBeNull();
   });
 
   it('does not refresh when the login itself is rejected', async () => {
     await expect(api.post('/auth/login', {})).rejects.toMatchObject({ response: { status: 401 } });
     expect(refreshPost).not.toHaveBeenCalled();
-    expect(localStorage.getItem('refreshToken')).toBe('r1');
+    expect(localStorage.getItem('accessToken')).toBe('old');
   });
 });

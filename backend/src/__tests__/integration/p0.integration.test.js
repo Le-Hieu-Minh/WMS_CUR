@@ -8,8 +8,12 @@ import {
   http,
   loginAs,
   loginRequest,
+  logoutRequest,
   publicPost,
   publicPut,
+  rawRefreshCookie,
+  refreshCookieFrom,
+  refreshRequest,
 } from '../helpers/httpClient.js';
 import { addDays, todayDateOnly } from '../../utils/dateOnly.js';
 import { mapPrismaError } from '../../utils/prismaError.js';
@@ -61,12 +65,30 @@ describeIntegration('P0 API (integration)', () => {
     await teardownIntegrationOnce();
   });
 
+  describe('Health API', () => {
+    it('reports ready when the database is reachable', async () => {
+      const res = await http().get('/api/v1/health/ready');
+      expect(res.status).toBe(200);
+      expect(res.body.data.database).toBe('ok');
+    });
+  });
+
   describe('Auth API', () => {
     describe('POST /auth/login', () => {
       it('returns 200 with tokens for valid admin credentials', async () => {
         const res = await loginRequest('admin@wms.com', 'Admin@123');
         expect(res.status).toBe(200);
         expect(res.body.data.accessToken).toBeDefined();
+      });
+
+      it('sends the refresh token only as an httpOnly cookie', async () => {
+        const res = await loginRequest('admin@wms.com', 'Admin@123');
+        expect(res.body.data.refreshToken).toBeUndefined();
+        const cookie = rawRefreshCookie(res);
+        expect(cookie).toMatch(/HttpOnly/i);
+        expect(cookie).toMatch(/SameSite=Strict/i);
+        expect(cookie).toMatch(/Path=\/api\/v1\/auth/);
+        expect(refreshCookieFrom(res)).toBeTruthy();
       });
 
       it('returns 400 for invalid email format', async () => {
@@ -96,13 +118,20 @@ describeIntegration('P0 API (integration)', () => {
     describe('POST /auth/refresh', () => {
       it('returns 200 with new access token', async () => {
         const { refreshToken } = await loginAs('admin@wms.com', 'Admin@123');
-        const res = await publicPost('/auth/refresh', { refreshToken });
+        const res = await refreshRequest(refreshToken);
         expect(res.status).toBe(200);
         expect(res.body.data.accessToken).toBeDefined();
+        expect(res.body.data.refreshToken).toBeUndefined();
       });
 
       it('returns 401 for invalid refresh token', async () => {
-        const res = await publicPost('/auth/refresh', { refreshToken: 'invalid-token' });
+        const res = await refreshRequest('invalid-token');
+        expect(res.status).toBe(401);
+      });
+
+      it('returns 401 without the cookie, even if a token is in the body', async () => {
+        const { refreshToken } = await loginAs('admin@wms.com', 'Admin@123');
+        const res = await publicPost('/auth/refresh', { refreshToken });
         expect(res.status).toBe(401);
       });
     });
@@ -110,10 +139,11 @@ describeIntegration('P0 API (integration)', () => {
     describe('POST /auth/logout', () => {
       it('returns 200 and revokes refresh token', async () => {
         const { accessToken, refreshToken } = await loginAs('admin@wms.com', 'Admin@123');
-        const logoutRes = await authPost(accessToken, '/auth/logout', { refreshToken });
+        const logoutRes = await logoutRequest(accessToken, refreshToken);
         expect(logoutRes.status).toBe(200);
+        expect(refreshCookieFrom(logoutRes)).toBe('');
 
-        const refreshRes = await publicPost('/auth/refresh', { refreshToken });
+        const refreshRes = await refreshRequest(refreshToken);
         expect(refreshRes.status).toBe(401);
       });
     });
@@ -1402,7 +1432,7 @@ describeIntegration('P0 API (integration)', () => {
   });
 
   describe('Refresh token rotation', () => {
-    const refresh = (refreshToken) => publicPost('/auth/refresh', { refreshToken });
+    const refresh = (refreshToken) => refreshRequest(refreshToken);
     const ageRevokedTokens = () =>
       integrationEnv.prisma.refreshToken.updateMany({
         where: { revokedAt: { not: null } },
@@ -1413,11 +1443,11 @@ describeIntegration('P0 API (integration)', () => {
       const { refreshToken } = await loginAs('staff@wms.com', 'Staff@123');
       const first = await refresh(refreshToken);
       expect(first.status).toBe(200);
-      expect(first.body.data.refreshToken).toBeDefined();
-      expect(first.body.data.refreshToken).not.toBe(refreshToken);
+      expect(refreshCookieFrom(first)).toBeTruthy();
+      expect(refreshCookieFrom(first)).not.toBe(refreshToken);
 
       expect((await refresh(refreshToken)).status).toBe(401);
-      expect((await refresh(first.body.data.refreshToken)).status).toBe(200);
+      expect((await refresh(refreshCookieFrom(first))).status).toBe(200);
     });
 
     it('lets only one of two simultaneous refreshes win, without ending the session', async () => {
@@ -1426,7 +1456,7 @@ describeIntegration('P0 API (integration)', () => {
       expect(results.map((res) => res.status).sort()).toEqual([200, 401]);
 
       const winner = results.find((res) => res.status === 200);
-      expect((await refresh(winner.body.data.refreshToken)).status).toBe(200);
+      expect((await refresh(refreshCookieFrom(winner))).status).toBe(200);
     });
 
     it('ends the whole session when an old token is replayed, but not other sessions', async () => {
@@ -1436,7 +1466,7 @@ describeIntegration('P0 API (integration)', () => {
       await ageRevokedTokens();
 
       expect((await refresh(stolen.refreshToken)).status).toBe(401);
-      expect((await refresh(rotated.body.data.refreshToken)).status).toBe(401);
+      expect((await refresh(refreshCookieFrom(rotated))).status).toBe(401);
       expect((await refresh(otherDevice.refreshToken)).status).toBe(200);
 
       const audit = await authGet(adminToken, '/audit-logs?action=REFRESH_TOKEN_REUSE');
@@ -1446,7 +1476,7 @@ describeIntegration('P0 API (integration)', () => {
     it('does not affect other sessions when a logged-out token is replayed', async () => {
       const a = await loginAs('staff@wms.com', 'Staff@123');
       const b = await loginAs('staff@wms.com', 'Staff@123');
-      await authPost(a.accessToken, '/auth/logout', { refreshToken: a.refreshToken });
+      await logoutRequest(a.accessToken, a.refreshToken);
       await ageRevokedTokens();
       expect((await refresh(a.refreshToken)).status).toBe(401);
       expect((await refresh(b.refreshToken)).status).toBe(200);

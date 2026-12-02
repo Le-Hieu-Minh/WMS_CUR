@@ -1,17 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { authApi } from '@/features/auth/api/authApi';
+import { clearSession, getAccessToken, saveSession } from '@/lib/authSession';
 
 const AuthContext = createContext(null);
 
-const TOKEN_KEYS = {
-  access: 'accessToken',
-  refresh: 'refreshToken',
-};
-
 export function AuthProvider({ children }) {
   const queryClient = useQueryClient();
-  const [hasToken, setHasToken] = useState(() => Boolean(localStorage.getItem(TOKEN_KEYS.access)));
+  const [hasToken, setHasToken] = useState(() => Boolean(getAccessToken()));
 
   const meQuery = useQuery({
     queryKey: ['auth', 'me'],
@@ -25,8 +21,7 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     if (meQuery.isError) {
-      localStorage.removeItem(TOKEN_KEYS.access);
-      localStorage.removeItem(TOKEN_KEYS.refresh);
+      clearSession();
       setHasToken(false);
     }
   }, [meQuery.isError]);
@@ -37,8 +32,7 @@ export function AuthProvider({ children }) {
       return data.data;
     },
     onSuccess: (data) => {
-      localStorage.setItem(TOKEN_KEYS.access, data.accessToken);
-      localStorage.setItem(TOKEN_KEYS.refresh, data.refreshToken);
+      saveSession(data.accessToken);
       setHasToken(true);
       queryClient.setQueryData(['auth', 'me'], data.user);
     },
@@ -46,14 +40,11 @@ export function AuthProvider({ children }) {
 
   const logoutMutation = useMutation({
     mutationFn: async () => {
-      const refreshToken = localStorage.getItem(TOKEN_KEYS.refresh);
-      if (refreshToken) {
-        await authApi.logout(refreshToken);
-      }
+      // Backend thu hồi refresh token trong cookie và xóa cookie
+      await authApi.logout();
     },
     onSettled: () => {
-      localStorage.removeItem(TOKEN_KEYS.access);
-      localStorage.removeItem(TOKEN_KEYS.refresh);
+      clearSession();
       setHasToken(false);
       // Người đăng nhập sau trên cùng trình duyệt không được thấy dữ liệu của người trước
       queryClient.clear();

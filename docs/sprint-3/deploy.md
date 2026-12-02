@@ -12,6 +12,8 @@ Hướng dẫn team đóng sprint với chất lượng deploy-ready.
 
 Documentation, testing, deployment MVP (PostgreSQL + Node backend + static frontend). Không bao gồm Kubernetes enterprise.
 
+Chạy bằng Docker (PostgreSQL + migrate + backend + Nginx): [docker.md](./docker.md).
+
 ## Workflow
 
 ```mermaid
@@ -81,10 +83,11 @@ npm run test:integration
 | DATABASE_URL | PostgreSQL connection string |
 | JWT_ACCESS_SECRET, JWT_REFRESH_SECRET | Hai chuỗi ngẫu nhiên khác nhau (`openssl rand -hex 32`); secret yếu thì server không khởi động |
 | TRUST_PROXY | Số lớp proxy phía trước backend (Nginx = 1); sai thì rate limit tính nhầm IP |
+| COOKIE_SECURE | Mặc định `true` ở production: cookie refresh token chỉ đi qua HTTPS |
 | RATE_LIMIT_MAX | Số request mỗi 15 phút, tính theo user (hoặc IP nếu chưa đăng nhập) |
 | SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD | Chỉ cần khi seed Admin đầu tiên |
 | CORS_ORIGIN | URL frontend production |
-| VITE_API_BASE_URL | FE → API (build time) |
+| VITE_API_BASE_URL | FE → API (build time). Nên để frontend và API cùng site (Nginx proxy `/api`, như Docker): cookie `SameSite=Strict` không đi giữa hai site khác nhau |
 | R2_* | Nếu bật upload file |
 
 ## API / Database
@@ -96,7 +99,7 @@ npm run test:integration
 3. Start backend: `npm run start` (hoặc PM2/systemd)
 4. Build frontend: `npm run build` → deploy `frontend/dist/`
 5. Trỏ `VITE_API_BASE_URL` tới API production
-6. Health check: `GET /api/v1/health`
+6. Health check: `GET /api/v1/health` (process sống), `GET /api/v1/health/ready` (có DB, 503 nếu không)
 7. Login admin seed → smoke Sprint 3 flow
 
 DB đã có từ `db:push`: `cd backend && npx prisma migrate resolve --applied 20260808000000_init` rồi mới `migrate deploy` trên môi trường mới.

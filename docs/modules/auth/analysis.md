@@ -35,8 +35,8 @@ sequenceDiagram
         BE-->>FE: 401 hoặc 423
     else OK
         BE->>DB: Lưu refresh token hash
-        BE-->>FE: accessToken + refreshToken + user
-        FE->>FE: localStorage tokens
+        BE-->>FE: accessToken + user, Set-Cookie wms_refresh (httpOnly)
+        FE->>FE: localStorage accessToken
     end
 ```
 
@@ -84,7 +84,7 @@ Không áp dụng chi tiết tại file này — xem [api.md](./api.md) và [dat
 |----------|-------|------|
 | Login | email | Email hợp lệ, trim |
 | Login | password | Required, min 1 |
-| Refresh/Logout | refreshToken | Required string |
+| Refresh/Logout | cookie `wms_refresh` | Thiếu → 401 (refresh) / bỏ qua (logout) |
 | Change password | currentPassword | Required |
 | Change password | newPassword | `passwordPolicy`: ≥8, 1 hoa, 1 thường, 1 số |
 | Change password | confirmPassword | Khớp newPassword |

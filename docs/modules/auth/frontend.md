@@ -79,10 +79,10 @@ frontend/src/features/auth/
 
 | Key | Location |
 |-----|----------|
-| accessToken | `localStorage.accessToken` |
-| refreshToken | `localStorage.refreshToken` |
+| accessToken | `localStorage.accessToken` (`lib/authSession.js`) |
+| refreshToken | Cookie httpOnly `wms_refresh` do backend đặt; JavaScript không đọc được |
 
-Axios interceptor (`@/lib/axios`): gắn `Authorization: Bearer`; 401 → `POST /auth/refresh` → retry hoặc clear + redirect login.
+Axios interceptor (`@/lib/axios`): gắn `Authorization: Bearer`; 401 → `POST /auth/refresh` (body rỗng, `withCredentials`) → retry hoặc clear + redirect login. `saveSession` / `clearSession` xóa luôn key `refreshToken` cũ trong localStorage của bản trước.
 
 ### UI components
 
@@ -104,7 +104,7 @@ API client: [api.md](./api.md). Không truy cập DB trực tiếp từ FE.
 
 ## Security
 
-- Tokens trong localStorage (MVP) — cân nhắc httpOnly cookie cho production
+- Refresh token trong cookie httpOnly; access token (15 phút) vẫn ở localStorage để các tab dùng chung
 - Không log tokens ra console
 - Clear tokens khi me query fail hoặc logout
 
@@ -131,7 +131,7 @@ VITE_APP_NAME=WMS
 | Decision | Reason | Advantages | Trade-offs |
 |----------|--------|------------|------------|
 | React Query cho me | Cache + refetch | Đồng bộ state app | Thêm dependency |
-| localStorage tokens | MVP nhanh | Dễ debug | XSS risk |
+| Refresh token trong cookie httpOnly, access token ở localStorage | XSS không lấy được refresh token | Các tab dùng chung access token | XSS vẫn đọc được access token còn hạn (≤15 phút) |
 | Auto logout sau change-pw | BR-06 | Session sạch | User phải login lại |
 
 ## Notes

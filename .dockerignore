@@ -1,0 +1,21 @@
+# Những thứ không gửi vào Docker build context: nhỏ hơn, build nhanh hơn, không lọt secret vào image.
+.git
+**/node_modules
+**/dist
+**/coverage
+**/.vite
+
+# File môi trường thật chứa secret. Image nhận cấu hình qua biến môi trường lúc chạy.
+**/.env
+**/.env.*
+
+# Không cần để chạy
+**/__tests__
+**/*.test.js
+**/*.test.jsx
+docs
+**/*.md
+backend/uploads
+backend/scripts
+docker-compose*.yml
+.dockerignore

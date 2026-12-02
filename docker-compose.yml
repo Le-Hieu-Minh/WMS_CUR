@@ -1,0 +1,95 @@
+# Chạy toàn bộ WMS bằng Docker: PostgreSQL + migrate + backend + frontend (Nginx).
+#
+#   cp .env.docker.example .env.docker      # rồi điền secret
+#   npm run docker:up                        # = docker compose --env-file .env.docker up -d --build
+#   npm run docker:seed                      # lần đầu: tạo quyền, vai trò, Admin
+#   mở http://localhost:8080
+#
+# Thứ tự khởi động do depends_on quyết định:
+#   postgres healthy -> migrate chạy xong (exit 0) -> backend healthy -> frontend
+name: wms
+
+x-database-url: &database-url postgresql://wms:${POSTGRES_PASSWORD}@postgres:5432/wms?schema=public
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: wms
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Cần POSTGRES_PASSWORD trong .env.docker}
+      POSTGRES_DB: wms
+    volumes:
+      # Volume có tên: dữ liệu còn nguyên khi xóa/tạo lại container. Chỉ mất khi "down -v".
+      - pgdata:/var/lib/postgresql/data
+    # Không mở cổng ra máy host: chỉ các container trong network này kết nối được.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wms -d wms"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: migrate
+    environment:
+      DATABASE_URL: *database-url
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Chạy một lần mỗi lần "up" rồi thoát; migration đã áp dụng thì bỏ qua
+    restart: "no"
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: runtime
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: *database-url
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Cần JWT_ACCESS_SECRET trong .env.docker}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Cần JWT_REFRESH_SECRET trong .env.docker}
+      JWT_ACCESS_EXPIRES_IN: ${JWT_ACCESS_EXPIRES_IN:-15m}
+      JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
+      CORS_ORIGIN: ${APP_ORIGIN:-http://localhost:8080}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      # Nginx của container frontend là 1 lớp proxy; thêm reverse proxy HTTPS phía trước thì tăng lên 2
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-1000}
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_BUCKET_NAME: ${R2_BUCKET_NAME:-wms-files}
+      R2_PUBLIC_URL: ${R2_PUBLIC_URL:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Ho_Chi_Minh}
+      TELEGRAM_TIMEZONE: ${APP_TIMEZONE:-Asia/Ho_Chi_Minh}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    # Không có "ports": backend chỉ nhận request qua Nginx trong network nội bộ.
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Ho_Chi_Minh}
+    restart: unless-stopped
+    ports:
+      # 127.0.0.1: chỉ máy này truy cập được. Trên VPS, reverse proxy HTTPS sẽ đứng trước cổng này.
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  pgdata:

@@ -16,7 +16,7 @@ Sprint 3 hoàn thiện **kiểm soát tồn kho** (Stock Take, Stock Adjustment)
 | Stock Adjustment | ✅ Backend + FE |
 | Audit Log | ✅ Read API + FE + ghi từ ST/SA/GR/GI/Auth/User/Role |
 | Report | ✅ 6 loại + Excel/PDF |
-| Deploy docs | 📋 Hướng dẫn, chưa thực hiện |
+| Deploy | 🐳 Docker chạy được trên máy ([docker.md](./docker.md)); deploy VPS chưa làm |
 
 **Trong phạm vi Lot/HSD (đã code):** SP `trackExpiry`, `inventory_lots`, GR nhập lô, GI FEFO, ST/SA theo lô, Inventory view lô.
 

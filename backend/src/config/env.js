@@ -1,6 +1,7 @@
 import dotenv from 'dotenv';
 import { z } from 'zod';
 import { findSecretProblems } from '../utils/secretPolicy.js';
+import { resolveCookieSecure } from '../modules/auth/refreshCookie.js';
 
 dotenv.config();
 
@@ -14,6 +15,8 @@ const envSchema = z.object({
   JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),
   JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
+  // Cookie refresh token chỉ gửi qua HTTPS; mặc định bật ở production
+  COOKIE_SECURE: z.preprocess((v) => (v === '' ? undefined : v), z.enum(['true', 'false']).optional()),
   R2_ACCOUNT_ID: z.string().optional(),
   R2_ACCESS_KEY_ID: z.string().optional(),
   R2_SECRET_ACCESS_KEY: z.string().optional(),
@@ -51,4 +54,5 @@ export const env = {
   ...parsed.data,
   // Múi giờ nghiệp vụ (mã phiếu theo ngày, dashboard "hôm nay"). Mặc định theo TELEGRAM_TIMEZONE.
   APP_TIMEZONE: parsed.data.APP_TIMEZONE || parsed.data.TELEGRAM_TIMEZONE,
+  COOKIE_SECURE: resolveCookieSecure(parsed.data.COOKIE_SECURE, parsed.data.NODE_ENV),
 };

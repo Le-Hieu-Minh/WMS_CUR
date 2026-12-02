@@ -54,7 +54,7 @@ backend/src/modules/auth/
 | Method | Input | Output / Side effects |
 |--------|-------|----------------------|
 | `login` | email, password, meta | tokens + user; reset attempts; audit LOGIN |
-| `refresh` | refreshToken, meta | accessToken + refreshToken mới (xoay vòng) |
+| `refresh` | refreshToken, meta | accessToken + refreshToken mới (xoay vòng); controller đặt token vào cookie, bỏ khỏi body |
 | `logout` | refreshToken, userId, meta | revoke token; audit LOGOUT |
 | `getMe` | userId | mapUserResponse |
 | `changePassword` | userId, passwords, meta | hash new; revoke all; audit CHANGE_PASSWORD |
@@ -82,7 +82,8 @@ backend/src/modules/auth/
 | JWT_ACCESS_SECRET | required (≥32) | Ký access token |
 | JWT_REFRESH_SECRET | required (≥32) | Ký refresh token. Production từ chối khởi động nếu secret yếu, là chuỗi mẫu hoặc trùng nhau |
 | JWT_ACCESS_EXPIRES_IN | `15m` | TTL access |
-| JWT_REFRESH_EXPIRES_IN | `7d` | TTL refresh |
+| JWT_REFRESH_EXPIRES_IN | `7d` | TTL refresh, cũng là Max-Age của cookie |
+| COOKIE_SECURE | `true` ở production, `false` nơi khác | Cookie `wms_refresh` chỉ gửi qua HTTPS |
 
 ## API / Database
 
@@ -93,7 +94,7 @@ Endpoints: [api.md](./api.md). Repository queries: [database.md](./database.md).
 | Schema | File |
 |--------|------|
 | loginSchema | email + password |
-| refreshSchema / logoutSchema | refreshToken |
+| refreshSchema / logoutSchema | body rỗng; token đọc bằng `readRefreshToken` (`refreshCookie.js`) từ cookie |
 | changePasswordSchema | current + new + confirm + refine |
 
 Shared: `backend/src/utils/passwordPolicy.js`.
